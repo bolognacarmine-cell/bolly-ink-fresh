@@ -5,6 +5,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
     plugins: [react()],
@@ -24,11 +27,11 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, 'src'),
-            '@components': path.resolve(__dirname, 'src/components'),
-            '@config': path.resolve(__dirname, 'src/config'),
-            '@hooks': path.resolve(__dirname, 'src/hooks'),
-            '@context': path.resolve(__dirname, 'src/context'),
+            '@': path.resolve(rootDir, 'src'),
+            '@components': path.resolve(rootDir, 'src/components'),
+            '@config': path.resolve(rootDir, 'src/config'),
+            '@hooks': path.resolve(rootDir, 'src/hooks'),
+            '@context': path.resolve(rootDir, 'src/context'),
         },
     },
     optimizeDeps: {
@@ -40,6 +43,7 @@ export default defineConfig({
     },
     envPrefix: ['VITE_'],
     define: {
-        'process.env': process.env,
+        // Mai esporre il process.env reale nel bundle client (segreti di build/Netlify).
+        'process.env': {},
     },
 });
