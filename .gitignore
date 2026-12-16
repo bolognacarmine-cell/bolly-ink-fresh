@@ -30,3 +30,12 @@ dist-ssr
 
 # Export Unreal rigenerabili con ?export (35 MB di .glb)
 export-unreal/
+
+# Audio con licenza: resta solo in locale (repo pubblico)
+public/audio/*.mp3
+public/audio/*.m4a
+public/audio/*.ogg
+public/audio/*.wav
+
+# Schermate di debug generate dai test
+/*.png

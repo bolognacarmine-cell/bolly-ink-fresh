@@ -1,32 +1,107 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { useTexture, Html } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useTexture, Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
-import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
+import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from '../../../../config/texturePreloadList';
 
 /**
- * GalleryRoom — Galleria dei tatuaggi di Christian
+ * GalleryRoom — Galleria dei tatuaggi di Christian (stile museo elegante)
  *
- * - Parete di mattoni rossi all'americana, con scritte dipinte
- * - Flash di tatuaggi inchiodati al muro
- * - I lavori appesi come panni stesi su due funi con catenaria
+ * - Parete neutra calda con un'unica scritta dipinta stile tattoo in alto
+ *   ("Alcuni dei miei lavori", gotico con ombra rossa)
+ * - Quadri in cornici minimali nere con passepartout e targhetta in ottone,
+ *   illuminati da faretti dedicati (click = zoom/dettaglio); le anteprime
+ *   verticali dei video sono incorniciate a tutta altezza, per intero
+ * - Telecamera che punta alla parete e trasmette su monitor il video scelto
+ *   dal visitatore (pallino rosso sui quadri con video)
  */
 
-const ROPE_X = 7.05;       // metà larghezza fune
-const ROPE_Z = -4.7;
-const LINE_TOP = 2.55;
-const LINE_BOTTOM = 1.15;
-const SAG = 0.32;          // curvatura catenaria
-const PRINT_W = 2.3;
-const PRINT_H = 1.25;
+// Parete galleria elegante: quadri incorniciati (minimali, nere) in due file,
+// dispensa in legno con VHS sul lato destro, pianta sul sinistro.
+// Le anteprime verticali (poster dei video) hanno cornici dedicate al loro
+// formato, così l'immagine si vede per intero senza ritagli.
+const GALLERY_FRAMES = [
+    { src: '/portfolio/videos/posters/ig01-tigre.jpg', projId: 'ig01', x: -3.9, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/videos/posters/ig02-leoni.jpg', projId: 'ig02', x: -1.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/ig03-oni-vertical.jpg', projId: 'ig03', x: 1.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/videos/posters/ig06-volto-bendato.jpg', projId: 'ig06', x: 3.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63], captionLabel: 'PRIMA', detailTitle: 'VOLTO BENDATO — PRIMA', desc: 'Prima: lo stencil viola trasferito sulla pelle, il disegno viene posizionato sul braccio prima di iniziare il tatuaggio.' },
+    { src: '/portfolio/ig06-volto-dopo-vertical.jpg', projId: 'ig06', x: 4.45, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63], captionLabel: 'DOPO', detailTitle: 'VOLTO BENDATO — DOPO', desc: 'Dopo: il tatuaggio finito in black & grey realistico, volto di donna con benda sugli occhi. Il video mostra la sessione completa.' },
+    { src: '/portfolio/ig07-figure-vertical.jpg', projId: 'ig07', x: -2.6, y: 0.33, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/videos/posters/ig08-koi.jpg', projId: 'ig08', x: 0, y: 0.33, frame: [1.46, 1.87], mat: [1.34, 1.75], img: [1.22, 1.63] },
+    { src: '/portfolio/tiktok-cybersigilism-prima-v.jpg', tiktokId: 'tt02', title: 'CYBERSIGILISM', captionLabel: 'PRIMA', detailTitle: 'CYBERSIGILISM — PRIMA', desc: 'Prima: il disegno cybersigil viene steso sul braccio con la penna, linee organiche e agguagliate che seguono il muscolo.', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.jpg' },
+    { src: '/portfolio/tiktok-cybersigilism-dopo-v.jpg', tiktokId: 'tt02', title: 'CYBERSIGILISM', captionLabel: 'DOPO', detailTitle: 'CYBERSIGILISM — DOPO', desc: 'Dopo: le linee tattoo sul braccio e il lavoro sottostante, eseguito da Christian. Video TikTok @__bolly_ink.', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.jpg' },
+    { src: '/portfolio/tattoo/item-10poster.jpg.webp', title: 'KOI E ONDE', desc: 'Koi e fiori sulla gamba: primo step del contorno, ripreso in video.', video: '/portfolio/tattoo/item-10.mp4', poster: '/portfolio/tattoo/item-10poster.jpg.webp' },
+];
 
-const ropeY = (x, base) => base - SAG * (1 - Math.pow(x / ROPE_X, 2));
+// Quadri verticali sulle pareti laterali (evidenza Instagram "tattoo"):
+// sinistra 3x3, destra 3x2 — misma cornice piccola e immagine intera.
+const sf = (src, wall, z, y, extra) => ({ src, wall, z, y, ...extra });
+const SIDE_FRAMES = [
+    sf('/portfolio/tattoo/item-02.jpg', 'left', -4.6, 2.6, { title: 'SERPENTE', desc: 'Piccolo tatuaggio sul braccio: serpente avvolto tra foglie e raggi di sole.' }),
+    sf('/portfolio/tattoo/item-03-poster.jpg', 'left', -2.2, 2.6, { title: 'SPADA', desc: "Sessione in video: spada e angeli sull'avambraccio, pulizia a fine lavoro.", video: '/portfolio/tattoo/item-03.mp4', poster: '/portfolio/tattoo/item-03-poster.jpg' }),
+    sf('/portfolio/tattoo/item-04-cover.jpg', 'left', 0.2, 2.6, { title: 'NOMI', desc: 'Scritta in corsivo con i nomi Luca, Roberto e Manuel, video della sessione.', video: '/portfolio/tattoo/item-04.mp4', poster: '/portfolio/tattoo/item-04-poster.jpg' }),
+    sf('/portfolio/tattoo/item-06.jpg', 'left', -4.6, 1.35, { title: 'NOTHING ELSE MATTERS', desc: "Scritta in corsivo sul braccio: Nothing else matters." }),
+    sf('/portfolio/tattoo/item-08-poster.jpg', 'left', -2.2, 1.35, { title: 'CORONA', desc: 'Corona sul braccio, video a fine sessione.', video: '/portfolio/tattoo/item-08.mp4', poster: '/portfolio/tattoo/item-08-poster.jpg' }),
+    sf('/portfolio/tattoo/item-09.jpg', 'left', 0.2, 1.35, { title: 'KOI — PRIMA SESSIONE', desc: 'Koi sulla gamba, prima sessione di contorno completata: first step 1/2.' }),
+    sf('/portfolio/tattoo/item-11.jpg', 'left', -4.6, 0.1, { title: 'GUERRIERO', desc: 'Ritratto realistico in bianco e nero sul braccio: guerriero con elmo cornuto.' }),
+    sf('/portfolio/tattoo/item-12.jpg', 'left', -2.2, 0.1, { title: 'TEMPIO', desc: 'Tempio greco in blackwork sul polpaccio, con scalinata tra le rocce.' }),
+    sf('/portfolio/tattoo/item-13.jpg', 'left', 0.2, 0.1, { title: 'MANO', desc: 'Piccoli tatuaggi sulla mano: calligrafia, fulmine sul pollice e angioletto sul polso.' }),
+    sf('/portfolio/tattoo/item-14-cover.jpg', 'right', -4.6, 2.6, { title: 'KOI FINITA', desc: 'La koi sulla gamba completata, video a fine lavoro.', video: '/portfolio/tattoo/item-14.mp4', poster: '/portfolio/tattoo/item-14-poster.jpg' }),
+    sf('/portfolio/tattoo/item-15.jpg', 'right', -2.2, 2.6, { title: 'KATANA E GATTO', desc: 'Katana giapponese sullo stinco e sagoma nera di gatto sulla caviglia, due lavori in una foto.' }),
+    sf('/portfolio/tattoo/item-16-poster.jpg', 'right', 0.2, 2.6, { title: 'TIGRE E DRAGO', desc: 'Sessione video: tigre e drago sulla gamba durante la pulizia a fine lavoro.', video: '/portfolio/tattoo/item-16.mp4', poster: '/portfolio/tattoo/item-16-poster.jpg' }),
+    sf('/portfolio/tattoo/item-17-poster.jpg', 'right', -4.6, 1.35, { title: 'ARTE X ANIMA', desc: 'Sole alato con occhio sul petto, scritta Arte x Anima sopra. Video della sessione.', video: '/portfolio/tattoo/item-17.mp4', poster: '/portfolio/tattoo/item-17-poster.jpg' }),
+    sf('/portfolio/tattoo/item-18-cover.jpg', 'right', -2.2, 1.35, { title: 'TIGRE — PRIMA SESSIONE', desc: 'Tigre giapponese sulla gamba, prima sessione completata in video.', video: '/portfolio/tattoo/item-18.mp4', poster: '/portfolio/tattoo/item-18-poster.jpg' }),
+    sf('/portfolio/tattoo/item-20-cover.jpg', 'right', -4.6, 0.1, { title: 'SHIELD NERO', desc: 'Blackwork a forma di scudo sul braccio, work in progress in video.', video: '/portfolio/tattoo/item-20.mp4', poster: '/portfolio/tattoo/item-20-poster.jpg' }),
+    sf('/portfolio/tattoo/item-21-cover.jpg', 'right', -2.2, 0.1, { title: 'VOLTO BENDATO FINITO', desc: 'Volto bendato finito sul braccio, video a sessione avanzata.', video: '/portfolio/tattoo/item-21.mp4', poster: '/portfolio/tattoo/item-21-poster.jpg' }),
+];
+// Tutte le immagini (compreso il prima/dopo) su un'unica parete,
+// in griglia salon: 7 + 7 + 7 + 6 = 27 cornici verticali intere.
+const GRID_X_STEP = 1.5;
+const GRID_YS = [2.85, 1.7, 0.55, -0.6];
+const GRID_ROW_COUNTS = [7, 7, 7, 6];
+const WALL_FRAMES = (() => {
+    const items = [
+        ...GALLERY_FRAMES,
+        ...SIDE_FRAMES.map((s) => {
+            const { x, y, wall, z, frame, mat, img, ...rest } = s;
+            return rest;
+        }),
+    ].map((f) => {
+        const { x, y, frame, mat, img, ...rest } = f;
+        return rest;
+    });
+    // PRIMA e DOPO del volto bendato (indici 3 e 4) vengono messi
+    // uno accanto all'altro nella prima riga, poi il resto segue l'ordine.
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    items.forEach((_, k) => { if (k > 8) order.push(k); });
+    const frames = [];
+    let i = 0;
+    GRID_ROW_COUNTS.forEach((count, r) => {
+        for (let c = 0; c < count && i < items.length; c++, i++) {
+            frames.push({
+                ...items[order[i]],
+                x: (c - (count - 1) / 2) * GRID_X_STEP,
+                y: GRID_YS[r],
+                frame: [1.24, 1.0],
+                mat: [1.12, 0.88],
+                img: [0.6, 0.82],
+            });
+        }
+    });
+    return frames;
+})();
+
+const FRAME_W = 2.25;
+const FRAME_H = 1.38;
+const MAT_W = 2.09;
+const MAT_H = 1.195;
+const IMG_W = 1.96;
+const IMG_H = 1.065;
 
 /**
- * Parete di mattoni proceduralmente disegnata su canvas: malta,
- * mattoni con variazione di tono, usura e scritte dipinte a mano.
+ * Parete scura da galleria (carbonio caldo) disegnata su canvas:
+ * gradiente profondo, pannellature appena accennate, vignetta morbida.
  */
-const makeBrickTexture = () => {
+const makeGalleryWallTexture = () => {
     const W = 2048;
     const H = 1024;
     const canvas = document.createElement('canvas');
@@ -34,97 +109,41 @@ const makeBrickTexture = () => {
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Malta
-    ctx.fillStyle = '#6f665b';
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#2c261f');
+    grad.addColorStop(0.55, '#211b16');
+    grad.addColorStop(1, '#16110d');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Mattoni (16 m × 8 m di parete: ~128 px/m)
-    const bw = 34;
-    const bh = 11;
-    const gap = 2;
-    let row = 0;
-    for (let y = 0; y < H; y += bh + gap) {
-        const off = (row % 2) * ((bw + gap) / 2);
-        for (let x = -bw; x < W + bw; x += bw + gap) {
-            const t = Math.random();
-            const r = 92 + t * 36;
-            const g = 40 + t * 16;
-            const b = 30 + t * 12;
-            ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
-            ctx.fillRect(x + off, y, bw, bh);
-            if (Math.random() < 0.3) {
-                ctx.fillStyle = 'rgba(0,0,0,0.12)';
-                ctx.fillRect(x + off + Math.random() * bw * 0.5, y + Math.random() * bh * 0.4, bw * 0.35, bh * 0.5);
-            }
-        }
-        row++;
+    // Grana fine dell'intonaco
+    for (let i = 0; i < 2600; i++) {
+        const a = Math.random() * 0.05;
+        ctx.fillStyle = Math.random() < 0.5 ? `rgba(255,240,210,${a * 0.8})` : `rgba(0,0,0,${a * 1.6})`;
+        ctx.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 1 + Math.random() * 3);
     }
 
-    // Usura e macchie
-    for (let i = 0; i < 340; i++) {
-        ctx.fillStyle = `rgba(22,12,8,${Math.random() * 0.09})`;
+    // Pannellature verticali appena accennate + una giunzione orizzontale
+    ctx.strokeStyle = 'rgba(220,196,150,0.10)';
+    ctx.lineWidth = 2;
+    for (let x = 256; x < W; x += 256) {
         ctx.beginPath();
-        ctx.arc(Math.random() * W, Math.random() * H, 3 + Math.random() * 26, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
     }
-
-    // Velo scuro: il muro resta di sfondo, meno invadente
-    ctx.fillStyle = 'rgba(16, 11, 8, 0.26)';
-    ctx.fillRect(0, 0, W, H);
-
-    // Scritte dipinte sul muro (in alto, sopra la fune e il neon)
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(20, 10, 6, 0.55)';
-    ctx.fillStyle = 'rgba(247, 237, 216, 0.97)';
-    ctx.font = 'bold 118px Georgia, "Times New Roman", serif';
-    ctx.translate(W * 0.5, H * 0.155);
-    ctx.rotate(-0.012);
-    ctx.strokeText('BOLLY INK', 0, 0);
-    ctx.fillText('BOLLY INK', 0, 0);
-
-    // Titolo in stile tattoo: corsivo con fioriture
-    ctx.font = 'italic 700 74px Georgia, "Times New Roman", serif';
-    ctx.fillStyle = 'rgba(240, 224, 190, 0.92)';
-    ctx.fillText('I lavori di Christian', 0, 78);
-
-    ctx.strokeStyle = 'rgba(240, 224, 190, 0.8)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(220,196,150,0.07)';
     ctx.beginPath();
-    ctx.moveTo(-330, 96);
-    ctx.bezierCurveTo(-120, 112, 120, 112, 330, 96);
+    ctx.moveTo(0, H * 0.56);
+    ctx.lineTo(W, H * 0.56);
     ctx.stroke();
-    // riccioli laterali
-    for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(s * 330, 96);
-        ctx.bezierCurveTo(s * 360, 86, s * 372, 108, s * 344, 112);
-        ctx.stroke();
-    }
-    ctx.restore();
 
-    // Scritta verticale sul lato sinistro
-    ctx.save();
-    ctx.fillStyle = 'rgba(214, 178, 120, 0.5)';
-    ctx.font = 'bold 44px Georgia, "Times New Roman", serif';
-    ctx.translate(W * 0.09, H * 0.72);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText('CHRISTIAN · TATTOO ARTIST', 0, 0);
-    ctx.restore();
-
-    // Graffi sopra le scritte per farle sembrare vissute
-    for (let i = 0; i < 90; i++) {
-        ctx.strokeStyle = `rgba(154,144,131,${0.15 + Math.random() * 0.3})`;
-        ctx.lineWidth = 1 + Math.random() * 2;
-        const x = Math.random() * W;
-        const y = Math.random() * H * 0.35;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + (Math.random() - 0.5) * 60, y + Math.random() * 30);
-        ctx.stroke();
-    }
+    // Vignetta morbida ai bordi
+    const vig = ctx.createRadialGradient(W / 2, H * 0.45, W * 0.28, W / 2, H * 0.5, W * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.34)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -223,75 +242,98 @@ const makeWeaveTexture = () => {
     return tex;
 };
 
-const Rope = ({ base }) => {
-    const geo = useMemo(() => {
-        const pts = [];
-        for (let i = 0; i <= 40; i++) {
-            const x = -ROPE_X + (2 * ROPE_X * i) / 40;
-            pts.push(new THREE.Vector3(x, ropeY(x, base), ROPE_Z));
-        }
-        const curve = new THREE.CatmullRomCurve3(pts);
-        return new THREE.TubeGeometry(curve, 64, 0.026, 8, false);
-    }, [base]);
-    return (
-        <mesh geometry={geo}>
-            <meshStandardMaterial color="#a08a63" roughness={0.9} />
+/**
+ * Quadro in cornice minimalista (nera) con passepartout crema e targhetta
+ * in ottone sul bordo inferiore. Click = zoom/dettaglio a schermo intero.
+ */
+const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = false, rotationY = 0, pos, frameW = FRAME_W, frameH = FRAME_H, matW = MAT_W, matH = MAT_H, imgW = IMG_W, imgH = IMG_H }) => (
+    <group
+        position={pos || [x, y, -5.92]}
+        rotation={[0, rotationY, 0]}
+        onClick={(e) => { if (e.delta < 8) { e.stopPropagation(); onZoom?.(); } }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+    >
+        <RoundedBox args={[frameW, frameH, 0.08]} radius={0.012} smoothness={3}>
+            <meshStandardMaterial color="#16120e" metalness={0.15} roughness={0.5} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.045]}>
+            <planeGeometry args={[matW, matH]} />
+            <meshStandardMaterial color="#ece2cf" roughness={0.95} />
         </mesh>
-    );
-};
-
-const HangingPrint = ({ texture, x, base, tilt, phase, title, onDragStart }) => {
-    const topY = ropeY(x, base) - 0.02;
-
-    const geo = useMemo(() => {
-        const g = new THREE.PlaneGeometry(PRINT_W, PRINT_H, 18, 12);
-        const pos = g.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-            const px = pos.getX(i);
-            const py = pos.getY(i);
-            const u = (px + PRINT_W / 2) / PRINT_W;       // 0..1 da sinistra
-            const v = (PRINT_H / 2 - py) / PRINT_H;       // 0 in alto, 1 in basso
-            pos.setZ(i, 0.055 * Math.sin(u * Math.PI * 2 + phase) * v);
-            pos.setY(i, py - 0.05 * Math.sin(u * Math.PI) * v * v);
-        }
-        g.computeVertexNormals();
-        return g;
-    }, [phase]);
-
-    return (
-        <group
-            position={[x, topY, ROPE_Z]}
-            rotation={[0, 0, tilt]}
-            onPointerDown={onDragStart}
-            onPointerOver={() => { document.body.style.cursor = 'grab'; }}
-            onPointerOut={() => { document.body.style.cursor = 'auto'; }}
-        >
-            {/* Stampo di tessuto */}
-            <mesh geometry={geo} position={[0, -PRINT_H / 2, 0]}>
-                <meshStandardMaterial map={texture} roughness={0.9} side={THREE.DoubleSide} />
+        <mesh position={[0, 0, 0.052]}>
+            <planeGeometry args={[imgW, imgH]} />
+            <meshBasicMaterial map={texture} toneMapped={false} />
+        </mesh>
+        {live && (
+            <mesh position={[frameW / 2 - 0.09, frameH / 2 - 0.09, 0.055]}>
+                <sphereGeometry args={[0.035, 12, 10]} />
+                <meshBasicMaterial color="#ff3b2f" toneMapped={false} />
             </mesh>
-
-            {/* Mollette in legno */}
-            {[-PRINT_W / 2 + 0.35, PRINT_W / 2 - 0.35].map((px, i) => (
-                <group key={`pin${i}`} position={[px, -0.01, 0.01]} rotation={[0, 0, i ? -0.08 : 0.08]}>
-                    <mesh>
-                        <boxGeometry args={[0.04, 0.13, 0.03]} />
-                        <meshStandardMaterial color="#8a6a45" roughness={0.8} />
-                    </mesh>
-                    <mesh position={[0, 0.045, 0]}>
-                        <boxGeometry args={[0.052, 0.016, 0.016]} />
-                        <meshStandardMaterial color="#b8b0a0" metalness={0.7} roughness={0.4} />
-                    </mesh>
-                </group>
-            ))}
-
-            {/* Etichetta */}
-            <Html position={[0, -PRINT_H - 0.22, 0.06]} center distanceFactor={3.5} occlude={false}>
+        )}
+        {/* Targhetta in ottone */}
+        <mesh position={[0, -frameH / 2 + 0.055, 0.05]}>
+            <boxGeometry args={[0.34, 0.045, 0.012]} />
+            <meshStandardMaterial color="#b08d4f" metalness={0.85} roughness={0.35} />
+        </mesh>
+        {/* Didascalia sotto la cornice (solo dove c'è spazio: fila bassa) */}
+        {caption && (
+            <Html position={[0, -frameH / 2 - 0.24, 0.1]} center distanceFactor={3.5} occlude={false}>
                 <div style={captionStyle}>{title}</div>
             </Html>
-        </group>
-    );
+        )}
+    </group>
+);
+
+// Catalogo video dell'evidenza Instagram "tattoo" (usato dalla telecamera live)
+
+/** Targhetta frontale della pila: titolo del video ben leggibile, fondo scuro e filetto oro. */
+const makeTitlePlateTexture = (title, accent = '#a63a2e') => {
+    const W = 512;
+    const H = 112;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#171310';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#c9a35c';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(7, 7, W - 14, H - 14);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, 18, H);
+    ctx.fillStyle = '#e8c87a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let size = 44;
+    ctx.font = `700 ${size}px Arial, sans-serif`;
+    while (ctx.measureText(title).width > 420 && size > 20) {
+        size -= 3;
+        ctx.font = `700 ${size}px Arial, sans-serif`;
+    }
+    ctx.fillText(title, W / 2 + 9, H / 2 + 2);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
 };
+
+const HL_VIDEO_INFO = {
+    hl03: { title: 'SPADA', description: "Sessione in video: spada e angeli sull'avambraccio, pulizia a fine lavoro.", video: '/portfolio/tattoo/item-03.mp4', poster: '/portfolio/tattoo/item-03-poster.jpg' },
+    hl04: { title: 'NOMI', description: 'Scritta in corsivo con i nomi Luca, Roberto e Manuel, video della sessione.', video: '/portfolio/tattoo/item-04.mp4', poster: '/portfolio/tattoo/item-04-poster.jpg' },
+    hl08: { title: 'CORONA', description: 'Corona sul braccio, video a fine sessione.', video: '/portfolio/tattoo/item-08.mp4', poster: '/portfolio/tattoo/item-08-poster.jpg' },
+    hl14: { title: 'KOI FINITA', description: 'La koi sulla gamba completata, video a fine lavoro.', video: '/portfolio/tattoo/item-14.mp4', poster: '/portfolio/tattoo/item-14-poster.jpg' },
+    hl16: { title: 'TIGRE E DRAGO', description: 'Sessione video: tigre e drago sulla gamba durante la pulizia a fine lavoro.', video: '/portfolio/tattoo/item-16.mp4', poster: '/portfolio/tattoo/item-16-poster.jpg' },
+    hl17: { title: 'ARTE X ANIMA', description: 'Sole alato con occhio sul petto, scritta Arte x Anima sopra. Video della sessione.', video: '/portfolio/tattoo/item-17.mp4', poster: '/portfolio/tattoo/item-17-poster.jpg' },
+    hl18: { title: 'TIGRE — PRIMA SESSIONE', description: 'Tigre giapponese sulla gamba, prima sessione completata in video.', video: '/portfolio/tattoo/item-18.mp4', poster: '/portfolio/tattoo/item-18-poster.jpg' },
+    hl19: { title: 'CYBERSIGIL BRACCIO', description: 'Linee cybersigil sul braccio, video del lavoro in corso.', video: '/portfolio/tattoo/item-19.mp4', poster: '/portfolio/tattoo/item-19-poster.jpg' },
+    hl20: { title: 'SHIELD NERO', description: 'Blackwork a forma di scudo sul braccio, work in progress in video.', video: '/portfolio/tattoo/item-20.mp4', poster: '/portfolio/tattoo/item-20-poster.jpg' },
+    hl21: { title: 'VOLTO BENDATO FINITO', description: 'Volto bendato finito sul braccio, video a sessione avanzata.', video: '/portfolio/tattoo/item-21.mp4', poster: '/portfolio/tattoo/item-21-poster.jpg' },
+};
+// Tutti i video del sito per id (Instagram + TikTok + evidenza tattoo)
+const ALL_VIDEOS_BY_ID = {};
+[...FALLBACK_PROJECTS, ...TIKTOK_PROJECTS].forEach((p) => { if (p.video) ALL_VIDEOS_BY_ID[p.id] = p; });
+Object.entries(HL_VIDEO_INFO).forEach(([id, v]) => { ALL_VIDEOS_BY_ID[id] = v; });
 
 /**
  * Faretto dedicato: illumina un punto preciso (i lavori appesi).
@@ -321,11 +363,11 @@ const FocusedSpot = ({ from, to, intensity = 30, angle = 0.6, on = true }) => {
 };
 
 const SPOTS = [
-    { from: [0, 4.1, -3.2], to: [0, 3.6, -5.9], intensity: 22, angle: 0.45 },
-    { from: [-3.6, 3.3, -2.2], to: [-2.8, 1.9, -4.7] },
-    { from: [3.6, 3.3, -2.2], to: [2.8, 1.9, -4.7] },
-    { from: [-3.6, 2.1, -2.2], to: [-2.8, 0.6, -4.7], intensity: 24 },
-    { from: [3.6, 2.1, -2.2], to: [2.8, 0.6, -4.7], intensity: 24 },
+    { from: [0, 4.1, -3.2], to: [0, 3.9, -5.9], intensity: 22, angle: 0.5 },
+    { from: [-3.6, 3.3, -2.2], to: [-2.4, 2.4, -5.9] },
+    { from: [3.6, 3.3, -2.2], to: [2.4, 2.4, -5.9] },
+    { from: [-3.6, 2.1, -2.2], to: [-2.4, 0.1, -5.9], intensity: 24 },
+    { from: [3.6, 2.1, -2.2], to: [2.4, 0.1, -5.9], intensity: 24 },
 ];
 
 /**
@@ -375,72 +417,320 @@ const SpotFixture = ({ from, to, on, onToggle }) => {
     );
 };
 
+const CAMERA_POS = [4.2, -1.25, -3.15];   // vicino ai quadri, ben visibile
+const CAMERA_YAW = -0.657; // obiettivo (locale -z) puntato al riquadro proiettato
+const PROJECTOR_SCREEN = [6.35, 1.55, -5.94];
+
+/** Cinepresa che proietta il video scelto dal visitatore direttamente sulla parete. */
+const BroadcastCamera = ({ selected }) => {
+    const videoRef = useRef(null);
+    const textureRef = useRef(null);
+    const [ready, setReady] = useState(false);
+    const placeholder = useMemo(() => {
+        const c = document.createElement('canvas');
+        c.width = 768;
+        c.height = 1024;
+        const x = c.getContext('2d');
+        const g = x.createLinearGradient(0, 0, 0, 1024);
+        g.addColorStop(0, '#1c1712');
+        g.addColorStop(1, '#080706');
+        x.fillStyle = g;
+        x.fillRect(0, 0, 768, 1024);
+        x.strokeStyle = '#6a5334';
+        x.lineWidth = 6;
+        x.strokeRect(26, 26, 716, 972);
+        x.textAlign = 'center';
+        x.fillStyle = '#c9a35c';
+        x.font = '600 58px Georgia, serif';
+        x.fillText('BOLLY INK', 384, 120);
+        x.fillStyle = 'rgba(242,234,217,0.72)';
+        x.font = '500 32px Inter, sans-serif';
+        x.fillText('LIVE', 384, 500);
+        x.fillText('SCEGLI UN QUADRO', 384, 552);
+        x.fillText('COL PALLINO ROSSO', 384, 596);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }, []);
+
+    useEffect(() => {
+        const v = document.createElement('video');
+        v.muted = true;
+        v.loop = true;
+        v.playsInline = true;
+        v.crossOrigin = 'anonymous';
+        v.setAttribute('playsinline', '');
+        videoRef.current = v;
+        const tex = new THREE.VideoTexture(v);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        textureRef.current = tex;
+        setReady(true);
+        return () => {
+            v.pause();
+            v.removeAttribute('src');
+            v.load();
+            tex.dispose();
+            placeholder.dispose();
+        };
+    }, [placeholder]);
+
+    useEffect(() => {
+        const v = videoRef.current;
+        if (!v) return;
+        if (selected?.src) {
+            if (v.getAttribute('src') !== selected.src) {
+                v.src = selected.src;
+                v.load();
+            }
+            v.play().catch(() => {});
+        } else {
+            v.pause();
+            v.removeAttribute('src');
+            v.load();
+        }
+    }, [selected]);
+
+    const screenTex = selected?.src && ready && textureRef.current ? textureRef.current : placeholder;
+    const legs = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+    // Fascio di proiezione: dalla lente (ruotata con la cinepresa) al riquadro sul muro
+    const lensVec = new THREE.Vector3(0, 1.17, -0.34).applyAxisAngle(new THREE.Vector3(0, 1, 0), CAMERA_YAW);
+    const lens = [CAMERA_POS[0] + lensVec.x, CAMERA_POS[1] + lensVec.y, CAMERA_POS[2] + lensVec.z];
+    const target = PROJECTOR_SCREEN;
+    const lightTarget = useMemo(() => new THREE.Object3D(), []);
+    const beamDir = new THREE.Vector3(target[0] - lens[0], target[1] - lens[1], target[2] - lens[2]);
+    const beamLen = beamDir.length();
+    const beamMid = new THREE.Vector3((lens[0] + target[0]) / 2, (lens[1] + target[1]) / 2, (lens[2] + target[2]) / 2);
+    const beamQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), beamDir.clone().normalize());
+
+    return (
+        <group>
+            {/* Cinepresa moderna e compatta su treppiede slim */}
+            <group position={CAMERA_POS} rotation={[0, CAMERA_YAW, 0]}>
+                {/* Colonna centrale */}
+                <mesh position={[0, 0.52, 0]}>
+                    <cylinderGeometry args={[0.014, 0.02, 0.96, 12]} />
+                    <meshStandardMaterial color="#2a2a2a" metalness={0.65} roughness={0.42} />
+                </mesh>
+                {/* Gambe sottili */}
+                {legs.map((a, i) => (
+                    <mesh key={i} position={[Math.sin(a) * 0.16, 0.42, Math.cos(a) * 0.16]}
+                        rotation={[Math.cos(a) * 0.26, 0, -Math.sin(a) * 0.26]}>
+                        <cylinderGeometry args={[0.01, 0.014, 0.78, 8]} />
+                        <meshStandardMaterial color="#232323" metalness={0.65} roughness={0.45} />
+                    </mesh>
+                ))}
+                {/* Rotelle alla base del treppiede */}
+                {legs.map((a, i) => (
+                    <group key={`w${i}`} position={[Math.sin(a) * 0.27, 0.05, Math.cos(a) * 0.27]} rotation={[0, -a, 0]}>
+                        <mesh rotation={[0, 0, Math.PI / 2]}>
+                            <cylinderGeometry args={[0.05, 0.05, 0.032, 16]} />
+                            <meshStandardMaterial color="#141414" metalness={0.3} roughness={0.7} />
+                        </mesh>
+                        <mesh rotation={[0, 0, Math.PI / 2]}>
+                            <cylinderGeometry args={[0.018, 0.018, 0.038, 10]} />
+                            <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.3} />
+                        </mesh>
+                    </group>
+                ))}
+                {/* Testa a sfera e piastra */}
+                <mesh position={[0, 1.0, 0]}>
+                    <sphereGeometry args={[0.065, 16, 12]} />
+                    <meshStandardMaterial color="#1c1c1c" metalness={0.7} roughness={0.35} />
+                </mesh>
+                <mesh position={[0, 1.055, 0]}>
+                    <boxGeometry args={[0.15, 0.018, 0.13]} />
+                    <meshStandardMaterial color="#c9a35c" metalness={0.8} roughness={0.3} />
+                </mesh>
+                {/* Corpo macchina compatto */}
+                <RoundedBox position={[0, 1.17, 0]} args={[0.38, 0.21, 0.28]} radius={0.014} smoothness={4}>
+                    <meshStandardMaterial color="#1e1e1e" metalness={0.5} roughness={0.4} />
+                </RoundedBox>
+                {/* Filo ottone sul frontale */}
+                <mesh position={[0, 1.17, -0.142]}>
+                    <boxGeometry args={[0.38, 0.024, 0.004]} />
+                    <meshStandardMaterial color="#c9a35c" metalness={0.8} roughness={0.3} />
+                </mesh>
+                {/* Maniglia superiore */}
+                <mesh position={[0, 1.3, 0.02]}>
+                    <boxGeometry args={[0.18, 0.03, 0.07]} />
+                    <meshStandardMaterial color="#2a2a2a" metalness={0.6} roughness={0.4} />
+                </mesh>
+                {[-0.06, 0.06].map((x) => (
+                    <mesh key={x} position={[x, 1.275, 0.02]}>
+                        <boxGeometry args={[0.022, 0.045, 0.022]} />
+                        <meshStandardMaterial color="#2a2a2a" metalness={0.6} roughness={0.4} />
+                    </mesh>
+                ))}
+                {/* Monitor laterale pieghevole */}
+                <mesh position={[0.21, 1.18, 0.01]} rotation={[0, -0.5, 0]}>
+                    <boxGeometry args={[0.012, 0.13, 0.16]} />
+                    <meshStandardMaterial color="#101010" metalness={0.4} roughness={0.5} />
+                </mesh>
+                <mesh position={[0.217, 1.18, 0.01]} rotation={[0, -0.5, 0]}>
+                    <planeGeometry args={[0.13, 0.1]} />
+                    <meshBasicMaterial color={selected?.src ? '#1b2c38' : '#0b0d10'} toneMapped={false} />
+                </mesh>
+                {/* Obiettivo corto con ghiera ottone */}
+                <mesh position={[0, 1.17, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
+                    <cylinderGeometry args={[0.07, 0.085, 0.18, 24]} />
+                    <meshStandardMaterial color="#141414" metalness={0.6} roughness={0.35} />
+                </mesh>
+                <mesh position={[0, 1.17, -0.315]} rotation={[Math.PI / 2, 0, 0]}>
+                    <cylinderGeometry args={[0.08, 0.08, 0.028, 24]} />
+                    <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.28} />
+                </mesh>
+                <mesh position={[0, 1.17, -0.332]} rotation={[Math.PI / 2, 0, 0]}>
+                    <circleGeometry args={[0.06, 24]} />
+                    <meshBasicMaterial color={selected?.src ? '#123047' : '#0a0a0c'} toneMapped={false} />
+                </mesh>
+                {/* Spia di registrazione */}
+                <mesh position={[0.17, 1.26, -0.12]}>
+                    <sphereGeometry args={[0.016, 10, 8]} />
+                    <meshBasicMaterial color={selected?.src ? '#ff3b2f' : '#5a2a26'} toneMapped={false} />
+                </mesh>
+                <Html position={[0, 1.5, 0]} center distanceFactor={4}>
+                    <div style={liveLabelStyle}>CAM 1 {selected?.src ? '● LIVE' : 'STANDBY'}</div>
+                </Html>
+            </group>
+
+            {/* Fascio sottile della cinepresa verso il muro */}
+            <mesh position={beamMid.toArray()} quaternion={beamQuat}>
+                <coneGeometry args={[0.55, beamLen, 24, 1, true]} />
+                <meshBasicMaterial color="#fff6e2" transparent opacity={selected?.src ? 0.12 : 0.05} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+            </mesh>
+            <primitive object={lightTarget} position={target} />
+            <spotLight position={lens} target={lightTarget} angle={0.5} penumbra={0.8} intensity={selected?.src ? 18 : 5} color="#fff1d2" distance={beamLen + 1.5} />
+
+            {/* Video scelto proiettato sulla parete (a destra dei quadri) */}
+            <mesh position={PROJECTOR_SCREEN}>
+                <planeGeometry args={[1.42, 2.05]} />
+                <meshBasicMaterial map={screenTex} toneMapped={false} transparent opacity={0.96} />
+            </mesh>
+            {/* Cornice luminosa del riquadro proiettato */}
+            <mesh position={[PROJECTOR_SCREEN[0], PROJECTOR_SCREEN[1], PROJECTOR_SCREEN[2] - 0.008]}>
+                <planeGeometry args={[1.52, 2.15]} />
+                <meshBasicMaterial color="#201810" toneMapped={false} />
+            </mesh>
+            <Html position={[PROJECTOR_SCREEN[0], 0.36, PROJECTOR_SCREEN[2] + 0.02]} center distanceFactor={4}>
+                <div style={liveLabelStyle}>{selected?.title || 'IN PROIEZIONE · SCEGLI UN QUADRO'}</div>
+            </Html>
+        </group>
+    );
+};
+
+/** Pelle marrone consumata vintage: grana, scoloriture e graffi su canvas. */
+const makeVintageLeatherTexture = () => {
+    const S = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = S;
+    canvas.height = S;
+    const ctx = canvas.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, '#6a4530');
+    g.addColorStop(0.5, '#8a5a3c');
+    g.addColorStop(1, '#5a3a28');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    // grana della pelle
+    for (let i = 0; i < 4200; i++) {
+        const x = Math.random() * S;
+        const y = Math.random() * S;
+        const a = Math.random() * 0.09;
+        ctx.fillStyle = Math.random() < 0.5 ? `rgba(255,220,180,${a})` : `rgba(20,10,5,${a})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 0.6 + Math.random() * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    // scoloriture (usura) e graffi
+    for (let i = 0; i < 26; i++) {
+        const x = Math.random() * S;
+        const y = Math.random() * S;
+        const r = 12 + Math.random() * 40;
+        const f = ctx.createRadialGradient(x, y, 0, x, y, r);
+        f.addColorStop(0, 'rgba(200,160,110,0.16)');
+        f.addColorStop(1, 'rgba(200,160,110,0)');
+        ctx.fillStyle = f;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 60; i++) {
+        ctx.strokeStyle = `rgba(28,14,7,${0.08 + Math.random() * 0.16})`;
+        ctx.lineWidth = 0.7 + Math.random() * 1.2;
+        const x = Math.random() * S;
+        const y = Math.random() * S;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 38, y + (Math.random() - 0.5) * 16);
+        ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 1);
+    tex.anisotropy = 4;
+    return tex;
+};
+
+/** Salottino compatto al centro, girato verso i quadri, pelle marrone vintage. */
+const LoungeSofa = () => {
+    const leather = useMemo(makeVintageLeatherTexture, []);
+    return (
+        <group position={[0, -1.25, -3.7]} rotation={[0, Math.PI, 0]}>
+            {/* Base */}
+            <RoundedBox position={[0, 0.23, 0]} args={[1.72, 0.32, 0.78]} radius={0.06} smoothness={4}>
+                <meshStandardMaterial map={leather} color="#8a5a3c" roughness={0.85} />
+            </RoundedBox>
+            {/* Seduta */}
+            <RoundedBox position={[0, 0.44, 0.02]} args={[1.6, 0.16, 0.7]} radius={0.05} smoothness={4}>
+                <meshStandardMaterial map={leather} color="#966347" roughness={0.88} />
+            </RoundedBox>
+            {/* Schienale (lato parete: dietro, verso -z) */}
+            <RoundedBox position={[0, 0.66, -0.33]} args={[1.68, 0.54, 0.16]} radius={0.05} smoothness={4}>
+                <meshStandardMaterial map={leather} color="#7c5137" roughness={0.86} />
+            </RoundedBox>
+            {/* Braccioli */}
+            {[-1, 1].map((s) => (
+                <RoundedBox key={s} position={[s * 0.81, 0.5, 0.02]} args={[0.16, 0.4, 0.72]} radius={0.05} smoothness={4}>
+                    <meshStandardMaterial map={leather} color="#7c5137" roughness={0.86} />
+                </RoundedBox>
+            ))}
+            {/* Cuscino consumato */}
+            <RoundedBox position={[0, 0.6, -0.2]} args={[0.56, 0.34, 0.12]} radius={0.04} smoothness={4}>
+                <meshStandardMaterial map={leather} color="#a06c4b" roughness={0.9} />
+            </RoundedBox>
+            {/* Piedini in metallo nero */}
+            {[[-0.66, 0.26], [0.66, 0.26], [-0.66, -0.26], [0.66, -0.26]].map(([x, z], i) => (
+                <mesh key={i} position={[x, 0.05, z]}>
+                    <cylinderGeometry args={[0.03, 0.024, 0.1, 10]} />
+                    <meshStandardMaterial color="#171717" metalness={0.8} roughness={0.35} />
+                </mesh>
+            ))}
+        </group>
+    );
+};
+
 const GalleryRoom = () => {
-    const projects = FALLBACK_PROJECTS;
-    const frontTextures = useTexture(projects.map((p) => p.front));
-    frontTextures.forEach((tex) => { if (tex) tex.colorSpace = THREE.SRGBColorSpace; });
+    // Quadri in galleria: Geisha e Teschio rimossi (restano nel Corridoio);
+    // la fila bassa TikTok non è più incorniciata (i video restano nei pulsanti).
+    const wallTextures = useTexture(WALL_FRAMES.map((f) => f.src));
+    wallTextures.forEach((tex) => { if (tex) tex.colorSpace = THREE.SRGBColorSpace; });
 
-    const brickTex = useMemo(makeBrickTexture, []);
+    const wallTex = useMemo(makeGalleryWallTexture, []);
     const woodTex = useMemo(makeWoodTexture, []);
-    const weaveTex = useMemo(makeWeaveTexture, []);
-    const xs = [-5.1, -1.7, 1.7, 5.1];
 
-    // Trascinamento delle stampe lungo le funi: ogni fune scorre in
-    // parallelo; arrivata a fondo corsa trascina anche l'altra fune.
-    const { camera } = useThree();
-    const controls = useThree((s) => s.controls);
-    const [offsets, setOffsets] = useState({ top: 0, bottom: 0 });
     const [bulbsOn, setBulbsOn] = useState([true, true, true]);
     const toggleBulb = (i) => setBulbsOn((b) => b.map((v, k) => (k === i ? !v : v)));
     const [spotsOn, setSpotsOn] = useState([true, true, true, true, true]);
     const toggleSpot = (i) => setSpotsOn((s) => s.map((v, k) => (k === i ? !v : v)));
-    const dragRef = useRef(null);
-
-    const startDrag = (e, line) => {
-        e.stopPropagation();
-        const clientX = e.clientX ?? e.nativeEvent?.clientX ?? 0;
-        dragRef.current = { line, lastX: clientX };
-        if (controls) controls.enabled = false;
-        document.body.style.cursor = 'grabbing';
-    };
+    const [broadcast, setBroadcast] = useState(null);
 
     useEffect(() => {
-        const move = (ev) => {
-            const d = dragRef.current;
-            if (!d) return;
-            const dist = Math.abs(camera.position.z - ROPE_Z);
-            const worldH = 2 * Math.tan((camera.fov * Math.PI) / 360) * dist;
-            const worldPerPx = worldH / window.innerHeight;
-            const dx = (ev.clientX - d.lastX) * worldPerPx;
-            d.lastX = ev.clientX;
-            setOffsets((o) => {
-                const other = d.line === 'top' ? 'bottom' : 'top';
-                const LIM = 1.1;
-                const next = { ...o };
-                let v = o[d.line] + dx;
-                if (v > LIM) {
-                    next[other] = Math.max(-LIM, Math.min(LIM, o[other] + (v - LIM)));
-                    v = LIM;
-                } else if (v < -LIM) {
-                    next[other] = Math.max(-LIM, Math.min(LIM, o[other] + (v + LIM)));
-                    v = -LIM;
-                }
-                next[d.line] = v;
-                return next;
-            });
-        };
-        const up = () => {
-            dragRef.current = null;
-            if (controls) controls.enabled = true;
-            document.body.style.cursor = 'auto';
-        };
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', up);
-        return () => {
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerup', up);
-        };
-    }, [camera, controls]);
+        const onSelect = (e) => setBroadcast(e.detail || null);
+        window.addEventListener('bolly:select-video', onSelect);
+        return () => window.removeEventListener('bolly:select-video', onSelect);
+    }, []);
 
     return (
         <group>
@@ -449,6 +739,9 @@ const GalleryRoom = () => {
                 <planeGeometry args={[16, 12]} />
                 <meshStandardMaterial map={woodTex} roughness={0.82} />
             </mesh>
+
+            {/* Salottino al centro, davanti alla parete dei quadri */}
+            <LoungeSofa />
 
             {/* Soffitto */}
             <mesh position={[0, 4.7, -3]} rotation={[Math.PI / 2, 0, 0]}>
@@ -506,107 +799,60 @@ const GalleryRoom = () => {
                 );
             })}
 
-            {/* Parete di mattoni all'americana */}
-            <mesh position={[0, 1.2, -6]}>
-                <planeGeometry args={[16, 8]} />
-                <meshStandardMaterial map={brickTex} roughness={0.95} />
+            {/* Pareti laterali chiare in intonaco neutro */}
+            <mesh position={[-8, 1.2, -2.5]} rotation={[0, Math.PI / 2, 0]}>
+                <planeGeometry args={[10, 8]} />
+                <meshStandardMaterial color="#d7ccb9" roughness={0.95} />
+            </mesh>
+            <mesh position={[8, 1.2, -2.5]} rotation={[0, -Math.PI / 2, 0]}>
+                <planeGeometry args={[10, 8]} />
+                <meshStandardMaterial color="#d7ccb9" roughness={0.95} />
             </mesh>
 
-            {/* Pali in legno che reggono le funi */}
-            {[-ROPE_X, ROPE_X].map((x, i) => (
-                <group key={`post${i}`} position={[x, 0, ROPE_Z]}>
-                    <mesh position={[0, 0.75, 0]}>
-                        <cylinderGeometry args={[0.085, 0.1, 4.0, 14]} />
-                        <meshStandardMaterial color="#4a382a" roughness={0.75} />
-                    </mesh>
-                    <mesh position={[0, 2.8, 0]}>
-                        <sphereGeometry args={[0.11, 16, 14]} />
-                        <meshStandardMaterial color="#4a382a" roughness={0.75} />
-                    </mesh>
-                    {/* Ganci in ottone per le funi */}
-                    {[LINE_TOP, LINE_BOTTOM].map((base, k) => (
-                        <mesh key={`hook${k}`} position={[0, ropeY(x, base), 0]} rotation={[0, 0, Math.PI / 2]}>
-                            <torusGeometry args={[0.05, 0.012, 8, 16]} />
-                            <meshStandardMaterial color={C_BRASS} metalness={0.85} roughness={0.3} />
-                        </mesh>
-                    ))}
-                </group>
-            ))}
+            {/* Parete scura con la scritta e tutti i quadri */}
+            <mesh position={[0, 1.2, -6]}>
+                <planeGeometry args={[16, 8]} />
+                <meshStandardMaterial map={wallTex} roughness={0.95} />
+            </mesh>
 
-            {/* Fune superiore e inferiore */}
-            <Rope base={LINE_TOP} />
-            <Rope base={LINE_BOTTOM} />
-
-            {/* Stampe appese: 4 sopra, 4 sotto */}
-            {projects.map((project, i) => {
-                const top = i < 4;
-                const line = top ? 'top' : 'bottom';
-                const x = xs[i % 4] + offsets[line];
+            {/* Unica parete con tutte le immagini, compreso il prima/dopo */}
+            {WALL_FRAMES.map((f, i) => {
+                const project = FALLBACK_PROJECTS.find((p) => p.id === f.projId) || TIKTOK_PROJECTS.find((p) => p.id === f.tiktokId);
+                const detail = {
+                    src: f.src,
+                    title: f.detailTitle || f.title || project?.title,
+                    description: f.desc || project?.description,
+                    video: f.video || project?.video,
+                    poster: f.poster || project?.poster,
+                };
                 return (
-                    <HangingPrint
-                        key={project.id}
-                        texture={frontTextures[i]}
-                        title={project.title}
-                        x={x}
-                        base={top ? LINE_TOP : LINE_BOTTOM}
-                        tilt={(i % 2 ? -1 : 1) * (0.035 + (i % 3) * 0.012)}
-                        phase={i * 1.3}
-                        onDragStart={(e) => startDrag(e, line)}
+                    <FramedPrint
+                        key={f.src}
+                        texture={wallTextures[i]}
+                        title={f.title || f.captionLabel || (project ? project.title : '')}
+                        caption={!!f.captionLabel}
+                        live={!!detail.video}
+                        onZoom={() => {
+                            if (detail.video) {
+                                setBroadcast({ src: detail.video, poster: detail.poster || detail.src, title: detail.title, description: detail.description });
+                            } else {
+                                window.dispatchEvent(new CustomEvent('bolly:open-artwork', { detail }));
+                            }
+                        }}
+                        x={f.x}
+                        y={f.y}
+                        frameW={f.frame[0]}
+                        frameH={f.frame[1]}
+                        matW={f.mat[0]}
+                        matH={f.mat[1]}
+                        imgW={f.img[0]}
+                        imgH={f.img[1]}
                     />
                 );
             })}
 
-            {/* Insegna neon */}
-            <Html position={[0, 2.88, -5.88]} center distanceFactor={6} occlude={false}>
-                <div style={neonStyle}>TATTOO</div>
-            </Html>
-
-            {/* Cesta dei panni con stampe dentro */}
-            <group position={[0, 0, -2.8]}>
-                {/* Corpo intrecciato */}
-                <mesh position={[0, -1.0, 0]}>
-                    <cylinderGeometry args={[0.44, 0.34, 0.5, 24, 1, true]} />
-                    <meshStandardMaterial map={weaveTex} roughness={0.9} side={THREE.DoubleSide} />
-                </mesh>
-                {/* Fondo */}
-                <mesh position={[0, -1.244, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                    <circleGeometry args={[0.34, 24]} />
-                    <meshStandardMaterial color="#5e472e" roughness={0.95} />
-                </mesh>
-                {/* Bordo */}
-                <mesh position={[0, -0.745, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                    <torusGeometry args={[0.44, 0.035, 10, 32]} />
-                    <meshStandardMaterial color="#7a5f3e" roughness={0.9} />
-                </mesh>
-
-                {/* Stampe infilate dentro, che sbucano dal bordo */}
-                {[0, 1, 2].map((i) => (
-                    <mesh
-                        key={`basket-print${i}`}
-                        position={[-0.13 + i * 0.13, -0.62 - i * 0.04, 0.02 - i * 0.05]}
-                        rotation={[-0.45 - i * 0.08, 0.15 - i * 0.12, 0.08 * (i - 1)]}
-                    >
-                        <planeGeometry args={[0.6, 0.36]} />
-                        <meshStandardMaterial
-                            map={frontTextures[(i * 3 + 1) % 8]}
-                            side={THREE.DoubleSide}
-                            roughness={0.9}
-                        />
-                    </mesh>
-                ))}
-
-                {/* Rotoli di carta */}
-                {[[-0.22, 0.12, 0.16], [0.2, -0.05, -0.12], [0.02, 0.2, -0.18]].map((p, i) => (
-                    <mesh
-                        key={`roll${i}`}
-                        position={[p[0], -0.55 - i * 0.03, p[2]]}
-                        rotation={[0.25 - i * 0.15, 0, p[1] * 2]}
-                    >
-                        <cylinderGeometry args={[0.055, 0.055, 0.55, 14, 1, true]} />
-                        <meshStandardMaterial color="#e8dfcc" roughness={0.92} side={THREE.DoubleSide} />
-                    </mesh>
-                ))}
-            </group>
+            {/* Telecamera live: trasmette il video scelto dal visitatore */}
+            <BroadcastCamera selected={broadcast} />
 
             {/* Faretti a fuoco sui lavori di Christian (cliccabili per accenderli/spegnerli) */}
             {SPOTS.map((spot, i) => (
@@ -631,29 +877,28 @@ const GalleryRoom = () => {
 
 const C_BRASS = '#c9ab63';
 
-const neonStyle = {
-    color: '#ffd9c2',
-    fontFamily: "Georgia, 'Times New Roman', serif",
-    fontStyle: 'italic',
-    fontWeight: 700,
-    letterSpacing: '0.28em',
-    fontSize: '44px',
+const liveLabelStyle = {
+    color: '#f2ead9',
+    fontFamily: "'Inter', system-ui, sans-serif",
+    fontWeight: 600,
+    letterSpacing: '0.16em',
+    fontSize: '11px',
+    textTransform: 'uppercase',
     whiteSpace: 'nowrap',
-    textShadow:
-        '0 0 6px #ff8a5c, 0 0 14px #ff6a3d, 0 0 28px #ff4d2e, 0 0 52px rgba(255,77,46,0.6)',
     pointerEvents: 'none',
+    textShadow: '0 1px 6px rgba(0, 0, 0, 0.85)',
 };
 
 const captionStyle = {
-    color: 'rgba(238, 230, 214, 0.85)',
+    color: 'rgba(74, 58, 38, 0.92)',
     fontFamily: "'Inter', system-ui, sans-serif",
-    fontWeight: 500,
+    fontWeight: 600,
     letterSpacing: '0.22em',
     fontSize: '12px',
     textTransform: 'uppercase',
     whiteSpace: 'nowrap',
     pointerEvents: 'none',
-    textShadow: '0 1px 6px rgba(0, 0, 0, 0.65)',
+    textShadow: '0 1px 4px rgba(255, 250, 238, 0.45)',
 };
 
 export { GalleryRoom };

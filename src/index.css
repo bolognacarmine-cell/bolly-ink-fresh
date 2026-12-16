@@ -46,3 +46,84 @@ button {
 div[style*="translate3d(-50%"] {
   pointer-events: none !important;
 }
+
+/* --- Interfaccia --- */
+.ui-btn {
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.ui-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ui-btn:active {
+  transform: translateY(0);
+}
+
+.ui-btn:focus-visible,
+button:focus-visible {
+  outline: 1px solid #c9a35c;
+  outline-offset: 3px;
+}
+
+.ui-fade {
+  animation: ui-fade 0.25s ease both;
+}
+
+.ui-rise {
+  animation: ui-rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ui-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Indicatore della filodiffusione */
+.music-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.music-bars i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 1px;
+  background: #c9a35c;
+}
+
+.music-bars.is-on i {
+  animation: music-bar 0.9s ease-in-out infinite;
+}
+
+.music-bars.is-on i:nth-child(2) { animation-delay: 0.15s; }
+.music-bars.is-on i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes music-bar {
+  0%, 100% { height: 4px; }
+  50% { height: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-fade,
+  .ui-rise,
+  .music-bars.is-on i {
+    animation: none;
+  }
+  .ui-btn {
+    transition: none;
+  }
+}

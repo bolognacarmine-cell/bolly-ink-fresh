@@ -2,6 +2,53 @@ import React, { useMemo } from 'react';
 import { useTexture, RoundedBox, Billboard, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
+import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
+
+// Click su un quadro: chiede all'overlay lo zoom/dettaglio a schermo intero
+const openArtwork = (src, detail) => {
+    if (detail) {
+        window.dispatchEvent(new CustomEvent('bolly:open-artwork', { detail }));
+        return;
+    }
+    const p = FALLBACK_PROJECTS.find((pr) => pr.front === src);
+    window.dispatchEvent(new CustomEvent('bolly:open-artwork', {
+        detail: p
+            ? { src: p.front, title: p.title, description: p.description, video: p.video, poster: p.poster }
+            : { src },
+    }));
+};
+
+// Tre quadri sulla parete di fondo: samurai B/N verticale, maschere
+// orizzontali e ritratto quadrato — cornici dedicate per mostrarli interi.
+const STUDIO_ART = [
+    {
+        src: '/portfolio/studio-samurai-bn.jpg',
+        title: 'RONIN',
+        description: 'Ronin in bianco e nero con katana, mano con cybersigil rosso in primo piano e timbro Bolly Ink in basso a sinistra. Flash di Christian, immagine intera in verticale.',
+        x: -2.4,
+        frame: [1.02, 1.28],
+        mat: [0.90, 1.16],
+        img: [0.78, 1.04],
+    },
+    {
+        src: '/portfolio/studio-maschere.jpg',
+        title: 'MASCHERE',
+        description: 'Due maschere giapponesi cornute con serpenti, nastri rossi e fiori di ciliegio. Flash a colori di Christian, immagine intera in orizzontale.',
+        x: 0,
+        frame: [1.8, 1.12],
+        mat: [1.62, 0.964],
+        img: [1.5, 0.844],
+    },
+    {
+        src: '/portfolio/studio-lingua.jpg',
+        title: 'LINGUA',
+        description: 'Ritratto realistico in bianco e nero: due volti vicini, uno con la lingua fuori. Immagine intera, formato quadrato.',
+        x: 2.4,
+        frame: [1.19, 1.19],
+        mat: [1.07, 1.07],
+        img: [0.95, 0.95],
+    },
+];
 
 /**
  * StudioRoom — Studio tattoo professionale di Christian
@@ -91,12 +138,8 @@ const PLANT_LEAVES = [
 ];
 
 const StudioRoom = () => {
-    const flashTex = useTexture([
-        '/portfolio/p02.jpg',
-        '/portfolio/p03.jpg',
-        '/portfolio/p06.jpg',
-        '/portfolio/p07.jpg',
-    ]);
+    // Quadri in cornice sulla parete di fondo (STUDIO_ART qui sopra)
+    const flashTex = useTexture(STUDIO_ART.map((a) => a.src));
     flashTex.forEach((t) => { if (t) t.colorSpace = THREE.SRGBColorSpace; });
 
     // Illustrazione scontornata: Christian che tatua la cliente sul lettino
@@ -155,22 +198,28 @@ const StudioRoom = () => {
                 <meshStandardMaterial color="#211d1a" roughness={0.8} />
             </mesh>
 
-            {/* ================= FLASH IN CORNICE ================= */}
-            {[-3.6, -1.2, 1.2, 3.6].map((x, i) => (
-                <group key={`flash${i}`} position={[x, 1.45, -8.42]}>
-                    <RoundedBox args={[1.8, 1.12, 0.07]} radius={0.01} smoothness={3}>
+            {/* ================= QUADRI IN CORNICE (parete di fondo) ================= */}
+            {STUDIO_ART.map((art, i) => (
+                <group
+                    key={`studio-art${i}`}
+                    position={[art.x, 1.45, -8.42]}
+                    onClick={(e) => { if (e.delta < 8) { e.stopPropagation(); openArtwork(art.src, art); } }}
+                    onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+                    onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+                >
+                    <RoundedBox args={[art.frame[0], art.frame[1], 0.07]} radius={0.01} smoothness={3}>
                         <meshStandardMaterial color="#111116" metalness={0.3} roughness={0.5} />
                     </RoundedBox>
                     <mesh position={[0, 0, 0.04]}>
-                        <planeGeometry args={[1.62, 0.94]} />
+                        <planeGeometry args={art.mat} />
                         <meshStandardMaterial color={C.cream} roughness={0.9} />
                     </mesh>
                     <mesh position={[0, 0, 0.045]}>
-                        <planeGeometry args={[1.5, 0.82]} />
+                        <planeGeometry args={art.img} />
                         <meshBasicMaterial map={flashTex[i]} toneMapped={false} />
                     </mesh>
                     {/* Targhetta in ottone */}
-                    <mesh position={[0, -0.56, 0.045]}>
+                    <mesh position={[0, -art.frame[1] / 2 + 0.07, 0.045]}>
                         <boxGeometry args={[0.3, 0.025, 0.008]} />
                         <meshStandardMaterial color={C.brass} metalness={0.85} roughness={0.25} />
                     </mesh>

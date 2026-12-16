@@ -1,15 +1,28 @@
 import { useEffect, useState } from 'react';
 
-// Fallback Projects - i tatuaggi di Christian (public/portfolio/p01..p08.jpg)
+// Fallback Projects - i tatuaggi di Christian (public/portfolio/ig01..ig08.jpg)
+// Foto reali dal profilo Instagram @bolly_ink_, ritagliate 1200px in formato
+// stampa galleria (AR 1.84). Le vecchie p01..p08 restano in public/portfolio
+// come backup: per tornare indietro basta ripristinare questo elenco.
 export const FALLBACK_PROJECTS = [
-    { id: 'p01', title: 'TATTOO 01', artist: 'Christian', front: '/portfolio/p01.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p02', title: 'TATTOO 02', artist: 'Christian', front: '/portfolio/p02.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p03', title: 'TATTOO 03', artist: 'Christian', front: '/portfolio/p03.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p04', title: 'TATTOO 04', artist: 'Christian', front: '/portfolio/p04.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p05', title: 'TATTOO 05', artist: 'Christian', front: '/portfolio/p05.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p06', title: 'TATTOO 06', artist: 'Christian', front: '/portfolio/p06.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p07', title: 'TATTOO 07', artist: 'Christian', front: '/portfolio/p07.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
-    { id: 'p08', title: 'TATTOO 08', artist: 'Christian', front: '/portfolio/p08.jpg', url: 'https://www.instagram.com/bolly_ink_/', description: 'Lavoro di Christian.' },
+    { id: 'ig01', title: 'TIGRE DI FUOCO', artist: 'Christian', front: '/portfolio/ig01-tigre.jpg', video: '/portfolio/videos/ig01-tigre.mp4', poster: '/portfolio/videos/posters/ig01-tigre.jpg', url: 'https://www.instagram.com/reel/DfXKW0dIZcl/', description: 'Tatuaggio di una tigre avvolta dalle fiamme su una gamba.' },
+    { id: 'ig02', title: 'FOSSA DEI LEONI', artist: 'Christian', front: '/portfolio/ig02-leoni.jpg', video: '/portfolio/videos/ig02-leoni.mp4', poster: '/portfolio/videos/posters/ig02-leoni.jpg', url: 'https://www.instagram.com/reel/DeeajdnI7RY/', description: 'Tatuaggio blackwork sulla schiena: branco di leoni e figura umana.' },
+    { id: 'ig03', title: 'MASCHERA ONI', artist: 'Christian', front: '/portfolio/ig03-oni.jpg', video: null, url: 'https://www.instagram.com/p/DembkIwCAIs/', description: 'Tatuaggio di una maschera oni in blackwork su una gamba.' },
+    { id: 'ig04', title: 'GEISHA', artist: 'Christian', front: '/portfolio/ig04-geisha.jpg', video: null, url: 'https://www.instagram.com/p/DgIrETniCDe/', description: 'Flash disponibile: ritratto in bianco e nero di una geisha.' },
+    { id: 'ig05', title: 'TESCHIO', artist: 'Christian', front: '/portfolio/ig05-teschio.jpg', video: null, url: 'https://www.instagram.com/p/DgIrETniCDe/', description: 'Flash disponibile: teschio con mani sul volto e mano in uno specchio.' },
+    { id: 'ig06', title: 'VOLTO BENDATO', artist: 'Christian', front: '/portfolio/ig06-volto-bendato.jpg', video: '/portfolio/videos/ig06-volto-bendato.mp4', poster: '/portfolio/videos/posters/ig06-volto-bendato.jpg', url: 'https://www.instagram.com/reel/DfAFySWISTO/', description: 'Tatuaggio realistico sul braccio: volto di donna con benda sugli occhi.' },
+    { id: 'ig07', title: 'FIGURE CLASSICHE', artist: 'Christian', front: '/portfolio/ig07-figure.jpg', video: null, url: 'https://www.instagram.com/p/DembkIwCAIs/', description: 'Tatuaggio in blackwork su una gamba: scena con figure classiche.' },
+    { id: 'ig08', title: 'KOI E ONDE', artist: 'Christian', front: '/portfolio/ig08-koi.jpg', video: '/portfolio/videos/ig08-koi.mp4', poster: '/portfolio/videos/posters/ig08-koi.jpg', url: 'https://www.instagram.com/p/DYPQSuECGf7/', description: 'Lavori in corso su una gamba: koi e onde in stile giapponese, tratto. Il video mostra l\'esecuzione.' },
+];
+
+// Video da TikTok @__bolly_ink_ (recuperati via tikwm): poster 16:9 con
+// sfondo sfocato dai frame dei video; `poster` = frame originale del video.
+export const TIKTOK_PROJECTS = [
+    { id: 'tt01', title: 'SESSIONE REALISM', artist: 'Christian', front: '/portfolio/tiktok-session-realism.jpg', video: '/portfolio/videos/tiktok-session-realism.mp4', poster: '/portfolio/videos/posters/tiktok-session-realism.jpg', url: 'https://www.tiktok.com/@__bolly_ink/video/7700573352171195681', description: 'Sessione di tatuaggio black & grey realistico: Christian al lavoro sul braccio del cliente. Video da TikTok @__bolly_ink.' },
+    { id: 'tt02', title: 'CYBERSIGILISM', artist: 'Christian', front: '/portfolio/tiktok-cybersigilism.jpg', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.jpg', url: 'https://www.tiktok.com/@__bolly_ink/video/7689463800138861857', description: 'Cybersigilism: linee organiche e aggressive che seguono la forma del braccio. Video da TikTok @__bolly_ink.' },
+    { id: 'tt03', title: 'SEDUTA GIAPPONESE', artist: 'Christian', front: '/portfolio/tiktok-seduta-giapponese.jpg', video: '/portfolio/videos/tiktok-seduta-giapponese.mp4', poster: '/portfolio/videos/posters/tiktok-seduta-giapponese.jpg', url: 'https://www.tiktok.com/@__bolly_ink/video/7638976139637099808', description: 'Prima seduta di un giapponese: lo stencil delle onde sulla gamba prende forma durante il lavoro. Video da TikTok @__bolly_ink.' },
+    { id: 'tt04', title: 'DIMMI COSA VEDI', artist: 'Christian', front: '/portfolio/tiktok-dimmi-cosa-vedi.jpg', video: '/portfolio/videos/tiktok-dimmi-cosa-vedi.mp4', poster: '/portfolio/videos/posters/tiktok-dimmi-cosa-vedi.jpg', url: 'https://www.tiktok.com/@__bolly_ink/video/7594606313364049174', description: '«Dimmi cosa ci vedi e ti dirò chi sei»: primo piano del lavoro in corso. Video da TikTok @__bolly_ink.' },
+    { id: 'tt05', title: 'IL LAMENTO', artist: 'Christian', front: '/portfolio/tiktok-il-lamento.jpg', video: '/portfolio/videos/tiktok-il-lamento.mp4', poster: '/portfolio/videos/posters/tiktok-il-lamento.jpg', url: 'https://www.tiktok.com/@__bolly_ink/video/7579994672416771350', description: 'Quando mi lamento di questo lavoro, poi ricordo come guariscono certi tatuaggi. Video da TikTok @__bolly_ink.' },
 ];
 
 // Awards Data - 4 categorie di riconoscimenti

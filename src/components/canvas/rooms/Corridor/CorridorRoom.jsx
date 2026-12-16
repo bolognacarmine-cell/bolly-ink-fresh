@@ -5,6 +5,56 @@ import * as THREE from 'three';
 import { useScene } from '../../../../context/SceneContext';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
 import { BookingPhone, BookingHint } from '../../props/BookingPhone';
+import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
+
+// Click su un quadro: chiede all'overlay lo zoom/dettaglio a schermo intero
+const openArtwork = (src, detail) => {
+    if (detail) {
+        window.dispatchEvent(new CustomEvent('bolly:open-artwork', { detail }));
+        return;
+    }
+    const p = FALLBACK_PROJECTS.find((pr) => pr.front === src);
+    window.dispatchEvent(new CustomEvent('bolly:open-artwork', {
+        detail: p
+            ? { src: p.front, title: p.title, description: p.description, video: p.video, poster: p.poster }
+            : { src },
+    }));
+};
+
+// Primo quadro visibile sulla destra nella vista d'ingresso (parete destra,
+// verso la porta Galleria): flash verticale su carta "Samurai e tigre" —
+// cornice verticale dedicata per mostrarlo intero
+const SAMURAI_SRC = '/portfolio/sketch/sketch-06-samurai-tigre.jpg';
+const SAMURAI_DETAIL = {
+    src: SAMURAI_SRC,
+    title: 'SAMURAI E TIGRE',
+    description: 'Flash su carta di Christian (2026): samurai con katana contro una tigre tra onde e foglie di acero. Immagine intera, formato verticale.',
+    video: null,
+};
+
+// Parete sinistra: i tre quadri sono gli sketch dell'evidenza ✍️
+// (immagini 2346×1320, AR 1,777 — cornice orizzontale adattata, intere).
+// Ordine dall'ingresso (i=0, quadro più vicino) verso la porta Studio (i=2).
+const LEFT_SKETCH_DETAILS = [
+    {
+        src: '/portfolio/sketch/sketch-01-collage.jpg',
+        title: 'SCHIZZI E STUDI',
+        description: 'Collage di schizzi su carta di Christian: volti ad acquerello, maschera hannya e studi a penna su fogli incollati con nastro. Immagine intera, formato orizzontale.',
+        video: null,
+    },
+    {
+        src: '/portfolio/sketch/sketch-04-volti-acquerello.jpg',
+        title: 'VOLTI AD ACQUERELLO',
+        description: 'Acquerello su carta: volto con corona dorata accanto a una maschera grigia tenuta tra le mani, su fondo rosa. Immagine intera, formato orizzontale.',
+        video: null,
+    },
+    {
+        src: '/portfolio/sketch/sketch-05-maschere-fiori.jpg',
+        title: 'MASCHERE E FIORI',
+        description: 'Flash su carta: due maschere giapponesi cornute con serpenti, nastri rossi e fiori di ciliegio. Immagine intera, formato orizzontale.',
+        video: null,
+    },
+];
 
 /**
  * CorridorRoom — Ingresso dello studio tattoo Bolly Ink
@@ -19,20 +69,30 @@ import { BookingPhone, BookingHint } from '../../props/BookingPhone';
 const CorridorRoom = () => {
     const { setCurrentRoom } = useScene();
     const [christianBodyTex, christianForearmTex] = useTexture([
-        '/christian-body-color-v2.png',
+        '/christian-body-pink-v3.png',
         '/christian-forearm-color-v2.png',
     ]);
 
-    // Tatuaggi per i quadri alle pareti
-    const wallArt = useTexture([
-        '/portfolio/p01.jpg',
-        '/portfolio/p02.jpg',
-        '/portfolio/p03.jpg',
-        '/portfolio/p04.jpg',
-        '/portfolio/p05.jpg',
-        '/portfolio/p06.jpg',
-    ]);
+    // Tatuaggi per i quadri alle pareti (foto reali da Instagram, formato
+    // stampa 1.84 come i quadri: le vecchie p01-p06 AI sono state rimosse).
+    // Indice 5 = primo quadro visibile sulla destra (vista d'ingresso):
+    // sostituito con lo sketch verticale "Samurai e tigre"
+    // (cornice verticale dedicata qui sotto).
+    // Indici 0-2 (parete sinistra) = i tre sketch dell'evidenza ✍️.
+    const WALL_ART_SRCS = [
+        LEFT_SKETCH_DETAILS[0].src,
+        LEFT_SKETCH_DETAILS[1].src,
+        LEFT_SKETCH_DETAILS[2].src,
+        '/portfolio/ig04-geisha.jpg',
+        '/portfolio/ig05-teschio.jpg',
+        SAMURAI_SRC,
+    ];
+    const wallArt = useTexture(WALL_ART_SRCS);
     wallArt.forEach((t) => { if (t) t.colorSpace = THREE.SRGBColorSpace; });
+
+    // Marchio Bolly Ink (timbro rosso, sfondo trasparente) a fianco dell'insegna
+    const logoTex = useTexture('/logo-bolly-ink.png');
+    logoTex.colorSpace = THREE.SRGBColorSpace;
 
     // Tappeto in stile giapponese ai piedi di Christian
     const rugTexture = useMemo(() => createJapaneseRugTexture(), []);
@@ -44,18 +104,12 @@ const CorridorRoom = () => {
     // Parquet delicato in quercia chiara per il pavimento del corridoio
     const parquetTex = useMemo(() => createParquetTexture(), []);
     const greetingRef = useRef();
-    const neonRef = useRef();
     const forearmRef = useRef();
     const [lampsOn, setLampsOn] = useState([true, true, true]);
     const toggleLamp = (i) => setLampsOn((l) => l.map((v, k) => (k === i ? !v : v)));
 
     useFrame((state) => {
         const t = state.clock.elapsedTime;
-        if (neonRef.current) {
-            // sfarfallio neon
-            const flicker = 0.85 + Math.sin(t * 8) * 0.05 + (Math.random() > 0.98 ? -0.3 : 0);
-            neonRef.current.style.opacity = String(flicker);
-        }
         if (forearmRef.current) {
             // saluto: avambraccio e mano oscillano dal perno a metà avambraccio
             forearmRef.current.rotation.z = Math.sin(t * 2.4) * 0.08;
@@ -104,54 +158,74 @@ const CorridorRoom = () => {
             </mesh>
 
             {/* ============ FLASH ART ALLE PARETI ============ */}
-            {/* Parete sinistra — 3 quadri */}
+            {/* Parete sinistra — 3 quadri sketch (2346×1320, AR 1,777: cornice adattata, immagini intere) */}
             {[0, 1, 2].map((i) => (
-                <group key={`L${i}`} position={[-5.94, 1.4 - i * 0.1, -2 - i * 2.4]} rotation={[0, Math.PI / 2, 0]}>
+                <group
+                    key={`L${i}`}
+                    position={[-5.94, 1.4 - i * 0.1, -2 - i * 2.4]}
+                    rotation={[0, Math.PI / 2, 0]}
+                    onClick={(e) => { if (e.delta < 8) { e.stopPropagation(); openArtwork(WALL_ART_SRCS[i], LEFT_SKETCH_DETAILS[i]); } }}
+                    onPointerOver={(e) => { e.stopPropagation(); cursorOn(); }}
+                    onPointerOut={cursorOff}
+                >
                     <mesh position={[0, 0, 0]}>
-                        <planeGeometry args={[1.95, 1.15]} />
+                        <planeGeometry args={[1.95, 1.178]} />
                         <meshStandardMaterial color="#0d0d10" />
                     </mesh>
                     <mesh position={[0, 0, 0.01]}>
-                        <planeGeometry args={[1.75, 0.98]} />
+                        <planeGeometry args={[1.75, 1.008]} />
                         <meshStandardMaterial color="#f3eee4" />
                     </mesh>
-                    {/* Tatuaggio */}
+                    {/* Sketch */}
                     <mesh position={[0, 0, 0.02]}>
-                        <planeGeometry args={[1.65, 0.9]} />
+                        <planeGeometry args={[1.65, 0.928]} />
                         <meshBasicMaterial map={wallArt[i]} toneMapped={false} />
                     </mesh>
                 </group>
             ))}
 
-            {/* Parete destra — 3 quadri */}
-            {[0, 1, 2].map((i) => (
-                <group key={`R${i}`} position={[5.94, 1.4 - i * 0.1, -2 - i * 2.4]} rotation={[0, -Math.PI / 2, 0]}>
+            {/* Parete destra — 3 quadri (primo visibile a destra = verticale "Samurai e tigre", i=2) */}
+            {[0, 1, 2].map((i) => {
+                const isSamurai = i === 2;
+                // Samurai: immagine 1320×2346 (AR 0,563) mostrata intera su cornice verticale
+                const frameSize = isSamurai ? [1.10, 1.79] : [1.95, 1.15];
+                const matSize = isSamurai ? [0.98, 1.67] : [1.75, 0.98];
+                const imgSize = isSamurai ? [0.86, 1.529] : [1.65, 0.9];
+                return (
+                <group
+                    key={`R${i}`}
+                    position={[5.94, 1.4 - i * 0.1, -2 - i * 2.4]}
+                    rotation={[0, -Math.PI / 2, 0]}
+                    onClick={(e) => { if (e.delta < 8) { e.stopPropagation(); openArtwork(WALL_ART_SRCS[3 + i], isSamurai ? SAMURAI_DETAIL : undefined); } }}
+                    onPointerOver={(e) => { e.stopPropagation(); cursorOn(); }}
+                    onPointerOut={cursorOff}
+                >
                     <mesh position={[0, 0, 0]}>
-                        <planeGeometry args={[1.95, 1.15]} />
+                        <planeGeometry args={frameSize} />
                         <meshStandardMaterial color="#0d0d10" />
                     </mesh>
                     <mesh position={[0, 0, 0.01]}>
-                        <planeGeometry args={[1.75, 0.98]} />
+                        <planeGeometry args={matSize} />
                         <meshStandardMaterial color="#f3eee4" />
                     </mesh>
                     <mesh position={[0, 0, 0.02]}>
-                        <planeGeometry args={[1.65, 0.9]} />
+                        <planeGeometry args={imgSize} />
                         <meshBasicMaterial map={wallArt[3 + i]} toneMapped={false} />
                     </mesh>
                 </group>
-            ))}
+                );
+            })}
 
-            {/* ============ INSEGNA NEON (sopra Christian) ============ */}
-            <Billboard position={[0, 2.85, -9.5]}>
-                <Html center distanceFactor={9} occlude={false}>
-                    <div ref={neonRef} style={neonStyle}>BOLLY INK</div>
-                </Html>
-            </Billboard>
-            <Billboard position={[0, 2.43, -9.5]}>
-                <Html center distanceFactor={11} occlude={false}>
-                    <div style={subNeonStyle}>TATTOO STUDIO · CHRISTIAN</div>
-                </Html>
-            </Billboard>
+            {/* ============ MARCHIO al posto della scritta neon ============ */}
+            <group position={[0, 2.60, -9.92]}>
+                <RoundedBox args={[0.78, 0.78, 0.045]} radius={0.015} smoothness={3}>
+                    <meshStandardMaterial color="#171310" metalness={0.35} roughness={0.5} />
+                </RoundedBox>
+                <mesh position={[0, 0, 0.028]}>
+                    <planeGeometry args={[0.68, 0.66]} />
+                    <meshBasicMaterial map={logoTex} transparent toneMapped={false} />
+                </mesh>
+            </group>
 
             {/* ============ CHRISTIAN CHE SALUTA ============ */}
             <Billboard ref={greetingRef} position={[0, 0.4, -7.9]}>
@@ -419,31 +493,6 @@ const CorridorRoom = () => {
     );
 };
 
-const neonStyle = {
-    color: '#f3e8d7',
-    fontFamily: "'Inter', system-ui, sans-serif",
-    fontWeight: 800,
-    letterSpacing: '0.12em',
-    fontSize: '36px',
-    whiteSpace: 'nowrap',
-    textShadow: '0 0 10px rgba(255, 241, 214, 0.85), 0 0 26px rgba(255, 224, 178, 0.55), 0 0 52px rgba(255, 214, 160, 0.35)',
-    transition: 'opacity 0.05s',
-    pointerEvents: 'none',
-};
-
-const subNeonStyle = {
-    color: '#c7b9a6',
-    fontFamily: "'Inter', system-ui, sans-serif",
-    fontWeight: 600,
-    letterSpacing: '0.26em',
-    fontSize: '13px',
-    whiteSpace: 'nowrap',
-    textShadow: '0 0 8px rgba(199, 185, 166, 0.5), 0 0 18px rgba(199, 185, 166, 0.25)',
-    pointerEvents: 'none',
-};
-
-
-
 /**
  * Poltrona da ufficio imbottita con braccioli e base a rotelle.
  */
@@ -654,9 +703,9 @@ function createParquetTexture() {
 }
 
 /**
- * Targa della porta in stile UI professionale: placca scura effetto vetro
- * smerigliato con ombra morbida, doppio bordo ottone, numero sala in ottone
- * spaziato, divisore con rombo, nome grande in crema e micro-marchio in basso.
+ * Targa della porta in stile tattoo flash: placca nera con doppio bordo
+ * rosso/crema, fregi angolari, numero sala in ottone, nome in gotico
+ * (Pirata One) con ombra rossa da timbro e nastro "BOLLY INK" in basso.
  */
 function createDoorPlaqueTexture(eyebrow, name) {
     const W = 1024;
@@ -665,83 +714,173 @@ function createDoorPlaqueTexture(eyebrow, name) {
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
 
-    // Placca: gradiente scuro caldo con ombra portata
-    const grad = ctx.createLinearGradient(0, 36, 0, H - 36);
-    grad.addColorStop(0, '#2b2620');
-    grad.addColorStop(0.55, '#1a1714');
-    grad.addColorStop(1, '#100e0c');
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 30;
-    ctx.shadowOffsetY = 12;
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.roundRect(46, 36, W - 92, H - 72, 38);
-    ctx.fill();
-    ctx.restore();
+    const star = (cx, cy, r, points = 5, inner = 0.42) => {
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI) / points;
+            const rr = i % 2 === 0 ? r : r * inner;
+            const x = cx + Math.cos(a) * rr;
+            const y = cy + Math.sin(a) * rr;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+    };
 
-    // Bordo esterno in ottone
-    ctx.strokeStyle = 'rgba(201, 163, 92, 0.95)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.roundRect(46, 36, W - 92, H - 72, 38);
-    ctx.stroke();
-    // Filetto interno
-    ctx.strokeStyle = 'rgba(242, 234, 217, 0.26)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(64, 54, W - 128, H - 108, 28);
-    ctx.stroke();
+    const draw = () => {
+        ctx.clearRect(0, 0, W, H);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
 
-    // Numero sala (ottone, molto spaziato)
-    ctx.fillStyle = '#c9a35c';
-    ctx.font = "600 62px 'Inter', sans-serif";
-    try { ctx.letterSpacing = '22px'; } catch (e) { /* non supportato */ }
-    ctx.fillText(eyebrow.toUpperCase(), W / 2, 142);
-    try { ctx.letterSpacing = '0px'; } catch (e) { /* non supportato */ }
+        // Placca: nero inchiostro con riflesso rosso al centro
+        const grad = ctx.createLinearGradient(0, 36, 0, H - 36);
+        grad.addColorStop(0, '#231d19');
+        grad.addColorStop(0.55, '#161210');
+        grad.addColorStop(1, '#0c0a09');
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(46, 36, W - 92, H - 72, 34);
+        ctx.fill();
+        ctx.restore();
+        const glow = ctx.createRadialGradient(W / 2, 286, 20, W / 2, 286, 430);
+        glow.addColorStop(0, 'rgba(170, 42, 32, 0.22)');
+        glow.addColorStop(1, 'rgba(170, 42, 32, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.roundRect(46, 36, W - 92, H - 72, 34);
+        ctx.fill();
 
-    // Divisore con rombo centrale
-    ctx.strokeStyle = 'rgba(201, 163, 92, 0.75)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - 185, 212);
-    ctx.lineTo(W / 2 - 26, 212);
-    ctx.moveTo(W / 2 + 26, 212);
-    ctx.lineTo(W / 2 + 185, 212);
-    ctx.stroke();
-    ctx.save();
-    ctx.translate(W / 2, 212);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = '#c9a35c';
-    ctx.fillRect(-11, -11, 22, 22);
-    ctx.restore();
+        // Bordo esterno rosso inchiostro + filetto crema interno
+        ctx.strokeStyle = '#b5332a';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.roundRect(54, 44, W - 108, H - 88, 28);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(242, 233, 214, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(72, 62, W - 144, H - 124, 20);
+        ctx.stroke();
 
-    // Nome (riduce il font se troppo largo, es. GALLERIA)
-    let size = 192;
-    const label = name.toUpperCase();
-    try { ctx.letterSpacing = '10px'; } catch (e) { /* non supportato */ }
-    ctx.font = `800 ${size}px 'Inter', sans-serif`;
-    while (ctx.measureText(label).width > 810 && size > 60) {
-        size -= 8;
-        ctx.font = `800 ${size}px 'Inter', sans-serif`;
-    }
-    ctx.fillStyle = '#f5eedd';
-    ctx.fillText(label, W / 2, 322);
-    try { ctx.letterSpacing = '0px'; } catch (e) { /* non supportato */ }
+        // Fregi angolari: piccolo ricciolo + stella rossa
+        const corner = (x, y, sx, sy) => {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(sx, sy);
+            ctx.strokeStyle = 'rgba(181, 51, 42, 0.9)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(8, 58);
+            ctx.quadraticCurveTo(8, 8, 58, 8);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(8, 34);
+            ctx.quadraticCurveTo(12, 12, 34, 8);
+            ctx.stroke();
+            ctx.fillStyle = '#c9a35c';
+            star(18, 18, 8, 5);
+            ctx.restore();
+        };
+        corner(92, 82, 1, 1);
+        corner(W - 92, 82, -1, 1);
+        corner(92, H - 82, 1, -1);
+        corner(W - 92, H - 82, -1, -1);
 
-    // Micro-marchio in basso
-    ctx.fillStyle = 'rgba(242, 234, 217, 0.45)';
-    ctx.font = "600 34px 'Inter', sans-serif";
-    try { ctx.letterSpacing = '14px'; } catch (e) { /* non supportato */ }
-    ctx.fillText('BOLLY INK', W / 2, 432);
-    try { ctx.letterSpacing = '0px'; } catch (e) { /* non supportato */ }
+        // Numero sala in maiuscoletto decorativo, tra due stelline
+        ctx.fillStyle = '#d5b06a';
+        ctx.font = "700 50px 'Cinzel Decorative', 'Georgia', serif";
+        try { ctx.letterSpacing = '14px'; } catch (e) { /* non supportato */ }
+        const ey = eyebrow.toUpperCase();
+        ctx.fillText(ey, W / 2, 128);
+        const eyW = ctx.measureText(ey).width;
+        try { ctx.letterSpacing = '0px'; } catch (e) { /* non supportato */ }
+        ctx.fillStyle = '#b5332a';
+        star(W / 2 - eyW / 2 - 58, 128, 14, 5);
+        star(W / 2 + eyW / 2 + 44, 128, 14, 5);
+
+        // Divisore con diamante rosso e puntini
+        ctx.strokeStyle = 'rgba(213, 176, 106, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 230, 190);
+        ctx.lineTo(W / 2 - 28, 190);
+        ctx.moveTo(W / 2 + 28, 190);
+        ctx.lineTo(W / 2 + 230, 190);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(W / 2, 190);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#b5332a';
+        ctx.fillRect(-11, -11, 22, 22);
+        ctx.strokeStyle = 'rgba(242, 233, 214, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-11, -11, 22, 22);
+        ctx.restore();
+        ctx.fillStyle = '#d5b06a';
+        star(W / 2 - 252, 190, 7, 5);
+        star(W / 2 + 252, 190, 7, 5);
+
+        // Nome in gotico tattoo con ombra rossa da timbro
+        let size = 210;
+        const label = name.toUpperCase();
+        try { ctx.letterSpacing = '4px'; } catch (e) { /* non supportato */ }
+        ctx.font = `700 ${size}px 'Pirata One', 'Georgia', serif`;
+        while (ctx.measureText(label).width > 840 && size > 70) {
+            size -= 8;
+            ctx.font = `700 ${size}px 'Pirata One', 'Georgia', serif`;
+        }
+        ctx.save();
+        ctx.fillStyle = '#8f2a22';
+        ctx.fillText(label, W / 2 + 6, 302 + 6);
+        ctx.fillStyle = '#f4ead6';
+        ctx.fillText(label, W / 2, 302);
+        ctx.restore();
+        try { ctx.letterSpacing = '0px'; } catch (e) { /* non supportato */ }
+
+        // Nastro rosso "BOLLY INK" in basso
+        const bw = 330;
+        const bh = 54;
+        const by = 414;
+        ctx.fillStyle = '#8f2a22';
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - bw / 2 - 26, by);
+        ctx.lineTo(W / 2 - bw / 2, by - bh / 2);
+        ctx.lineTo(W / 2 + bw / 2, by - bh / 2);
+        ctx.lineTo(W / 2 + bw / 2 + 26, by);
+        ctx.lineTo(W / 2 + bw / 2, by + bh / 2);
+        ctx.lineTo(W / 2 - bw / 2, by + bh / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(242, 233, 214, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#f4ead6';
+        ctx.font = "700 34px 'Pirata One', 'Georgia', serif";
+        try { ctx.letterSpacing = '8px'; } catch (e) { /* non supportato */ }
+        ctx.fillText('BOLLY INK', W / 2, by + 1);
+        try { ctx.letterSpacing = '0px'; } catch (e) { /* non supportato */ }
+    };
+
+    draw();
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
+    // Ridisegna appena i font gotici sono disponibili
+    if (typeof document !== 'undefined' && document.fonts?.load) {
+        Promise.all([
+            document.fonts.load("700 120px 'Pirata One'"),
+            document.fonts.load("700 50px 'Cinzel Decorative'"),
+        ]).then(() => {
+            draw();
+            tex.needsUpdate = true;
+        }).catch(() => { /* fallback Georgia */ });
+    }
     return tex;
 }
 
