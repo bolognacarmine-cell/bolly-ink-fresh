@@ -521,17 +521,36 @@ const BroadcastCamera = ({ selected }) => {
                         <meshStandardMaterial color="#232323" metalness={0.65} roughness={0.45} />
                     </mesh>
                 ))}
-                {/* Rotelle alla base del treppiede */}
-                {legs.map((a, i) => (
-                    <group key={`w${i}`} position={[Math.sin(a) * 0.27, 0.05, Math.cos(a) * 0.27]} rotation={[0, -a, 0]}>
-                        <mesh rotation={[0, 0, Math.PI / 2]}>
-                            <cylinderGeometry args={[0.05, 0.05, 0.032, 16]} />
-                            <meshStandardMaterial color="#141414" metalness={0.3} roughness={0.7} />
+                {/* Rotelle montate sul corpo macchina, collegate con un asse */}
+                {[-1, 1].map((s) => (
+                    <group key={`reel${s}`} position={[s * 0.255, 1.12, 0.02]}>
+                        {/* Asse di collegamento al corpo */}
+                        <mesh position={[-s * 0.045, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                            <cylinderGeometry args={[0.014, 0.014, 0.09, 8]} />
+                            <meshStandardMaterial color="#8d8a82" metalness={0.8} roughness={0.3} />
                         </mesh>
-                        <mesh rotation={[0, 0, Math.PI / 2]}>
-                            <cylinderGeometry args={[0.018, 0.018, 0.038, 10]} />
-                            <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.3} />
-                        </mesh>
+                        <group rotation={[0, 0, Math.PI / 2]}>
+                            {/* Disco */}
+                            <mesh>
+                                <cylinderGeometry args={[0.105, 0.105, 0.028, 24]} />
+                                <meshStandardMaterial color="#1f1f1f" metalness={0.5} roughness={0.45} />
+                            </mesh>
+                            {/* Fori */}
+                            {[0, 1, 2, 3, 4, 5].map((k) => {
+                                const a = (k / 6) * Math.PI * 2;
+                                return (
+                                    <mesh key={k} position={[Math.cos(a) * 0.066, 0, Math.sin(a) * 0.066]}>
+                                        <cylinderGeometry args={[0.02, 0.02, 0.032, 8]} />
+                                        <meshStandardMaterial color="#0d0d0d" metalness={0.4} roughness={0.6} />
+                                    </mesh>
+                                );
+                            })}
+                            {/* Mozzo in ottone */}
+                            <mesh position={[0, 0.018, 0]}>
+                                <cylinderGeometry args={[0.028, 0.028, 0.016, 12]} />
+                                <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.3} />
+                            </mesh>
+                        </group>
                     </group>
                 ))}
                 {/* Testa a sfera e piastra */}

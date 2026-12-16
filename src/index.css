@@ -127,3 +127,12 @@ button:focus-visible {
     transition: none;
   }
 }
+/* Riga video della galleria su mobile: scorrimento orizzontale senza barra */
+.gallery-nav-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.gallery-nav-scroll::-webkit-scrollbar {
+  display: none;
+}

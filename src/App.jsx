@@ -8,7 +8,6 @@ import { CorridorRoom } from './components/canvas/rooms/Corridor/CorridorRoom';
 import { StudioRoom } from './components/canvas/rooms/Studio/StudioRoom';
 import { GalleryRoom } from './components/canvas/rooms/Gallery/GalleryRoom';
 import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from './config/texturePreloadList';
-import MusicToggle from './components/MusicToggle';
 
 // Punto focale per stanza (dove punta la camera / orbit)
 const ROOM_TARGETS = {
@@ -460,7 +459,6 @@ function Overlay() {
             ← Corridoio
           </button>
         )}
-        <MusicToggle />
       </div>
 
       {currentRoom === 'corridor' && (
@@ -473,7 +471,7 @@ function Overlay() {
               Entra nella Galleria
             </NavButton>
           </div>
-          <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.5 } : null) }}>
+          <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.6, fontSize: '0.58rem', letterSpacing: '0.16em' } : null) }}>
             {isCoarse
               ? 'Tocca le porte per entrare · Tocca un quadro per ingrandirlo · Scorri col dito su/giù per zoom'
               : 'Clicca sulle porte per entrare · Clicca un quadro per ingrandirlo e vederne i dettagli · Rotella per zoom'}
@@ -482,7 +480,7 @@ function Overlay() {
       )}
 
       {currentRoom === 'gallery' && (
-        <div style={{ ...navRowStyle, ...(width < 1200 ? { left: 0, right: 0, transform: 'none', flexWrap: 'wrap', justifyContent: 'center' } : null), ...(isMobile ? { flexWrap: 'wrap', justifyContent: 'center', width: '100%', padding: '0 14px', boxSizing: 'border-box', bottom: '58px' } : null) }}>
+        <div className="gallery-nav-scroll" style={{ ...navRowStyle, ...(width < 1200 ? { left: 0, right: 0, transform: 'none', flexWrap: 'wrap', justifyContent: 'center' } : null), ...(isMobile ? { flexWrap: 'nowrap', justifyContent: 'flex-start', overflowX: 'auto', overflowY: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', width: '100%', padding: '0 14px 4px', boxSizing: 'border-box', bottom: 'calc(58px + env(safe-area-inset-bottom))', gap: '8px' } : null) }}>
           {[...FALLBACK_PROJECTS, ...TIKTOK_PROJECTS].filter((p) => p.video).map((p) => (
             <NavButton
               key={p.id}
@@ -497,7 +495,7 @@ function Overlay() {
       )}
 
       {currentRoom !== 'corridor' && (
-        <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.5 } : null) }}>
+        <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.6, fontSize: '0.58rem', letterSpacing: '0.16em' } : null) }}>
           {currentRoom === 'gallery'
             ? (isCoarse
               ? 'Tocca un quadro per ingrandirlo e vederne i dettagli'
@@ -547,7 +545,7 @@ function Overlay() {
       {video && (
         <div
           className="ui-fade"
-          style={videoBackdropStyle}
+          style={{ ...videoBackdropStyle, ...(isMobile ? { padding: '12px' } : null) }}
           role="dialog"
           aria-modal="true"
           aria-label={`Video: ${video.title}`}
@@ -559,7 +557,7 @@ function Overlay() {
               <button
                 ref={closeVideoRef}
                 type="button"
-                style={videoCloseStyle}
+                style={{ ...videoCloseStyle, ...(isMobile ? { width: '44px', height: '44px', fontSize: '22px' } : null) }}
                 onClick={closeVideo}
                 aria-label="Chiudi video"
               >
@@ -587,7 +585,7 @@ function Overlay() {
       {artwork && (
         <div
           className="ui-fade"
-          style={videoBackdropStyle}
+          style={{ ...videoBackdropStyle, ...(isMobile ? { padding: '12px' } : null) }}
           role="dialog"
           aria-modal="true"
           aria-label={`Dettaglio: ${artwork.title || 'quadro'}`}
@@ -599,7 +597,7 @@ function Overlay() {
               <button
                 ref={closeArtworkRef}
                 type="button"
-                style={videoCloseStyle}
+                style={{ ...videoCloseStyle, ...(isMobile ? { width: '44px', height: '44px', fontSize: '22px' } : null) }}
                 onClick={closeArtwork}
                 aria-label="Chiudi dettaglio"
               >
@@ -633,7 +631,7 @@ function Overlay() {
                 draggable={false}
               />
             </div>
-            <div style={artworkHintStyle}>
+            <div style={{ ...artworkHintStyle, ...(isMobile ? { flexWrap: 'wrap', rowGap: '8px', fontSize: '0.6rem' } : null) }}>
               <span>
                 {artScale > 1
                   ? 'Trascina per scorrere i dettagli · Rotella per zoom · Clicca per ridurre'
@@ -888,6 +886,7 @@ const navButtonStyle = {
   textTransform: 'uppercase',
   cursor: 'pointer',
   pointerEvents: 'auto',
+  flexShrink: 0,
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.35)',
 };
 
@@ -902,7 +901,7 @@ const compactButtonStyle = {
 const dollyBoxStyle = {
   position: 'absolute',
   right: '18px',
-  bottom: '120px',
+  bottom: 'calc(120px + env(safe-area-inset-bottom))',
   display: 'flex',
   flexDirection: 'column',
   gap: '10px',
@@ -978,8 +977,9 @@ const videoBackdropStyle = {
 
 const videoBoxStyle = {
   width: 'min(92vw, 460px)',
-  maxHeight: '92vh',
+  maxHeight: '92dvh',
   overflowY: 'auto',
+  overscrollBehavior: 'contain',
   borderRadius: '10px',
   border: '1px solid rgba(201, 163, 92, 0.18)',
   background: C.panel,
@@ -1025,7 +1025,7 @@ const videoCloseStyle = {
 const videoStyle = {
   display: 'block',
   width: '100%',
-  maxHeight: '66vh',
+  maxHeight: '66dvh',
   background: '#000',
   borderRadius: '4px',
 };
@@ -1041,8 +1041,9 @@ const videoDescStyle = {
 // Zoom dettaglio quadro: box largo, immagine intera con pan e zoom
 const artworkBoxStyle = {
   width: 'min(94vw, 980px)',
-  maxHeight: '94vh',
+  maxHeight: '94dvh',
   overflowY: 'auto',
+  overscrollBehavior: 'contain',
   borderRadius: '10px',
   border: '1px solid rgba(201, 163, 92, 0.18)',
   background: C.panel,
@@ -1062,7 +1063,7 @@ const artworkImgStyle = {
   display: 'block',
   width: '100%',
   height: 'auto',
-  maxHeight: '72vh',
+  maxHeight: '70dvh',
   objectFit: 'contain',
   background: '#080706',
   userSelect: 'none',
