@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer, useProgress } from '@react-three/drei';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { SceneProvider, useScene } from './context/SceneContext';
 import { PerformanceMonitor, usePerformance } from './context/PerformanceContext';
@@ -516,7 +517,7 @@ function Overlay() {
 
       {/* In ritratto stretto il campo orizzontale si stringe: suggerisci la rotazione */}
       {(isMobile || isCoarse) && aspect < 1 && (
-        <div style={rotateHintStyle}>Ruota il telefono per una vista più ampia</div>
+        <div style={rotateHintStyle}>⟳ Per favore, ruota il dispositivo</div>
       )}
 
       {/* Rotazione del salottino in Galleria: tieni premuto per ruotare a 360° */}
@@ -723,6 +724,7 @@ function LoadingOverlay() {
 }
 
 function App() {
+  const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   return (
     <SceneProvider>
       <PerformanceMonitor>
@@ -749,6 +751,12 @@ function App() {
                 <Lightformer form="rect" intensity={1.2} position={[5, 1, -1]} scale={[3, 1.5]} color="#ffd9a8" />
               </group>
             </Environment>
+            {/* Bloom WebGL solo su schermi non-touch (desktop): bagliore su lampade/parti luminose 3D */}
+            {!isCoarsePointer && (
+              <EffectComposer multisampling={4}>
+                <Bloom intensity={0.55} luminanceThreshold={0.72} luminanceSmoothing={0.25} mipmapBlur />
+              </EffectComposer>
+            )}
           </Canvas>
           <Overlay />
           <LoadingOverlay />
@@ -938,17 +946,21 @@ const compactButtonStyle = {
 // Pulsanti touch +/− per avanzare verso le porte / allontanarsi (mobile)
 const rotateHintStyle = {
   position: 'absolute',
-  top: 'calc(104px + env(safe-area-inset-top))',
-  left: '18px',
-  padding: '6px 10px',
+  top: 'calc(72px + env(safe-area-inset-top))',
+  left: '50%',
+  transform: 'translateX(-50%)',
+  padding: '10px 18px',
   borderRadius: '999px',
-  border: '1px solid rgba(242, 234, 217, 0.18)',
-  background: 'rgba(12, 11, 10, 0.38)',
+  border: '1px solid rgba(201, 163, 92, 0.45)',
+  background: 'rgba(12, 11, 10, 0.62)',
   backdropFilter: 'blur(10px)',
-  color: 'rgba(242, 234, 217, 0.7)',
+  WebkitBackdropFilter: 'blur(10px)',
+  color: '#f2ead9',
   fontFamily: "'Inter', system-ui, sans-serif",
-  fontSize: '0.56rem',
-  letterSpacing: '0.08em',
+  fontSize: '0.68rem',
+  fontWeight: 600,
+  letterSpacing: '0.1em',
+  textAlign: 'center',
   pointerEvents: 'none',
   whiteSpace: 'nowrap',
 };
