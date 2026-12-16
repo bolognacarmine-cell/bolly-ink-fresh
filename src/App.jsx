@@ -313,7 +313,7 @@ function NavButton({ children, accent, onClick, compact = false }) {
         ...navButtonStyle,
         ...(compact ? compactButtonStyle : null),
         borderColor: hover ? 'rgba(201, 163, 92, 0.85)' : accent,
-        background: hover ? 'rgba(201, 163, 92, 0.14)' : navButtonStyle.background,
+        background: hover ? 'rgba(201, 163, 92, 0.14)' : (compact ? compactButtonStyle.background : navButtonStyle.background),
         transform: hover ? 'translateY(-1px)' : 'none',
         boxShadow: hover
           ? '0 14px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)'
@@ -484,7 +484,7 @@ function Overlay() {
               Entra nella Galleria
             </NavButton>
           </div>
-          <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.6, fontSize: '0.58rem', letterSpacing: '0.16em' } : null) }}>
+          <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(12px, env(safe-area-inset-bottom))', width: '92vw', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center', fontSize: '0.54rem', letterSpacing: '0.1em', opacity: 0.55 } : null) }}>
             {isCoarse
               ? 'Tocca le porte per entrare · Tocca un quadro per ingrandirlo · Scorri col dito su/giù per zoom'
               : 'Clicca sulle porte per entrare · Clicca un quadro per ingrandirlo e vederne i dettagli · Rotella per zoom'}
@@ -493,7 +493,7 @@ function Overlay() {
       )}
 
       {currentRoom !== 'corridor' && (
-        <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.6, fontSize: '0.58rem', letterSpacing: '0.16em' } : null) }}>
+        <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(12px, env(safe-area-inset-bottom))', width: '92vw', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center', fontSize: '0.54rem', letterSpacing: '0.1em', opacity: 0.55 } : null) }}>
           {currentRoom === 'gallery'
             ? (isCoarse
               ? 'Tocca un quadro per ingrandirlo · quelli con VIDEO si vedono sullo schermo centrale'
@@ -505,9 +505,13 @@ function Overlay() {
       )}
 
       {/* Indicatore stanza */}
-      <div style={{ ...roomTagStyle, ...(isMobile ? { left: '18px', top: '74px', bottom: 'auto' } : null) }}>
+      <div
+        aria-label={currentRoom === 'studio' ? 'Studio, Sala 01' : currentRoom === 'gallery' ? 'Galleria, Sala 02' : 'Corridoio'}
+        style={{ ...roomTagStyle, ...(isMobile ? { left: '18px', top: '74px', bottom: 'auto' } : null) }}
+      >
         <span style={roomDotStyle} />
-        {currentRoom === 'studio' ? 'Studio · Sala 01' : currentRoom === 'gallery' ? 'Galleria · Sala 02' : 'Corridoio'}
+        {/* Su mobile solo il pallino: il testo occuperebbe spazio sulla scena */}
+        {!isMobile && (currentRoom === 'studio' ? 'Studio · Sala 01' : currentRoom === 'gallery' ? 'Galleria · Sala 02' : 'Corridoio')}
       </div>
 
       {/* In ritratto stretto il campo orizzontale si stringe: suggerisci la rotazione */}
@@ -925,9 +929,10 @@ const navButtonStyle = {
 
 // Bottoni compatti da mobile: target touch comunque comodi (altezza ~44px)
 const compactButtonStyle = {
-  padding: '14px 16px',
-  fontSize: '0.56rem',
-  letterSpacing: '0.14em',
+  padding: '11px 14px',
+  fontSize: '0.54rem',
+  letterSpacing: '0.12em',
+  background: 'rgba(12, 11, 10, 0.3)',
 };
 
 // Pulsanti touch +/− per avanzare verso le porte / allontanarsi (mobile)
@@ -935,14 +940,14 @@ const rotateHintStyle = {
   position: 'absolute',
   top: 'calc(104px + env(safe-area-inset-top))',
   left: '18px',
-  padding: '8px 14px',
+  padding: '6px 10px',
   borderRadius: '999px',
-  border: '1px solid rgba(242, 234, 217, 0.25)',
-  background: 'rgba(12, 11, 10, 0.55)',
+  border: '1px solid rgba(242, 234, 217, 0.18)',
+  background: 'rgba(12, 11, 10, 0.38)',
   backdropFilter: 'blur(10px)',
-  color: 'rgba(242, 234, 217, 0.85)',
+  color: 'rgba(242, 234, 217, 0.7)',
   fontFamily: "'Inter', system-ui, sans-serif",
-  fontSize: '0.62rem',
+  fontSize: '0.56rem',
   letterSpacing: '0.08em',
   pointerEvents: 'none',
   whiteSpace: 'nowrap',

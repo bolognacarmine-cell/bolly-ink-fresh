@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { RoundedBox, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -7,7 +7,15 @@ const WHATSAPP_URL = 'https://wa.me/393803792891';
 /**
  * Chip di indicazione per gli elementi cliccabili (telefono, PC).
  */
-const BookingHint = () => (
+const BookingHint = () => {
+    // Su mobile la chip è ridotta e semitrasparente: meno invadente nella scena
+    const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 640);
+    useEffect(() => {
+        const onResize = () => setIsMobile(window.innerWidth <= 640);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+    return (
     <>
         <style>{`
             @keyframes bolly-hint-blink {
@@ -15,19 +23,20 @@ const BookingHint = () => (
                 50% { opacity: 0.35; }
             }
         `}</style>
-        <div style={{ ...labelStyle, animation: 'bolly-hint-blink 1.6s ease-in-out infinite' }}>
-            <span style={iconWrapStyle}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0e2a18" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <div style={{ ...labelStyle, ...(isMobile ? { padding: '3px 6px', gap: '3px', opacity: 0.82 } : null), animation: 'bolly-hint-blink 1.6s ease-in-out infinite' }}>
+            <span style={{ ...iconWrapStyle, ...(isMobile ? { width: '12px', height: '12px' } : null) }}>
+                <svg width={isMobile ? 11 : 15} height={isMobile ? 11 : 15} viewBox="0 0 24 24" fill="none" stroke="#0e2a18" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2Z" />
                 </svg>
             </span>
             <span style={textColStyle}>
-                <span style={eyebrowStyle}>Prenotazioni</span>
-                <span style={mainStyle}>Prenota su WhatsApp</span>
+                <span style={{ ...eyebrowStyle, ...(isMobile ? { fontSize: '5px' } : null) }}>Prenotazioni</span>
+                <span style={{ ...mainStyle, ...(isMobile ? { fontSize: '7.5px' } : null) }}>Prenota su WhatsApp</span>
             </span>
         </div>
     </>
-);
+    );
+};
 
 /**
  * Schermo dello smartphone: chat WhatsApp in stile Bolly Ink.
