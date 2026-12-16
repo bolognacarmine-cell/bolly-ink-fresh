@@ -23,6 +23,7 @@ const ROOM_TARGETS = {
 function useViewport() {
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
     isCoarse: typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches,
   }));
 
@@ -30,6 +31,7 @@ function useViewport() {
     const onResize = () => {
       setViewport({
         width: window.innerWidth,
+        height: window.innerHeight,
         isCoarse: window.matchMedia('(pointer: coarse)').matches,
       });
     };
@@ -37,25 +39,36 @@ function useViewport() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  return { ...viewport, isMobile: viewport.width <= 640 };
+  return { ...viewport, isMobile: viewport.width <= 640, aspect: viewport.width / Math.max(viewport.height, 1) };
 }
 
 function CameraControls({ room }) {
   const { camera } = useThree();
   const target = ROOM_TARGETS[room] || ROOM_TARGETS.corridor;
   const isCoarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  const [aspect, setAspect] = useState(() => window.innerWidth / Math.max(window.innerHeight, 1));
 
+  // In ritratto la camera si arretra un po' (stesso punto di vista, più scena in quadro)
   useEffect(() => {
-    camera.position.set(0, 0.7, 2.4);
+    const a = window.innerWidth / Math.max(window.innerHeight, 1);
+    const k = room === 'corridor' || a >= 1 ? 1 : room === 'gallery' ? (a >= 0.75 ? 1.2 : 1.45) : (a >= 0.75 ? 1.08 : 1.18);
+    camera.position.set(
+      target[0] + (0 - target[0]) * k,
+      target[1] + (0.7 - target[1]) * k,
+      target[2] + (2.4 - target[2]) * k
+    );
     camera.lookAt(target[0], target[1], target[2]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
 
-  // FOV responsivo: in verticale (mobile) la camera si allarga per tenere
-  // in quadro porte e scena, come in orizzontale su desktop.
+  // FOV responsivo: garantisce un campo orizzontale minimo (~58°) anche in
+  // ritratto stretto, dove il solo FOV verticale fisso stringerebbe la scena.
   useEffect(() => {
     const applyFov = () => {
-      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
-      const fov = aspect >= 1.3 ? 60 : aspect >= 1 ? 68 : aspect >= 0.75 ? 76 : 84;
+      const a = window.innerWidth / Math.max(window.innerHeight, 1);
+      setAspect(a);
+      const needed = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(31)) / a) * 180 / Math.PI;
+      const fov = Math.round(THREE.MathUtils.clamp(needed, 60, 102));
       if (camera.fov !== fov) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
@@ -73,11 +86,11 @@ function CameraControls({ room }) {
       enablePan={false}
       enableZoom
       minDistance={2.5}
-      maxDistance={9}
+      maxDistance={room === 'gallery' && aspect < 1 ? 12.5 : aspect < 1 ? 10.5 : 9}
       minPolarAngle={Math.PI / 2}
       maxPolarAngle={Math.PI / 2}
-      minAzimuthAngle={-Math.PI / 4}
-      maxAzimuthAngle={Math.PI / 4}
+      minAzimuthAngle={isCoarse ? -1.15 : -Math.PI / 4}
+      maxAzimuthAngle={isCoarse ? 1.15 : Math.PI / 4}
       enableDamping
       dampingFactor={0.09}
       rotateSpeed={isCoarse ? 0.85 : 0.6}
@@ -318,7 +331,7 @@ function NavButton({ children, accent, onClick, compact = false }) {
 // Overlay HTML (titolo, navigazione)
 function Overlay() {
   const { currentRoom, setCurrentRoom } = useScene();
-  const { isMobile, isCoarse, width } = useViewport();
+  const { isMobile, isCoarse, width, aspect } = useViewport();
   const [video, setVideo] = useState(null);
   const [artwork, setArtwork] = useState(null);
   const closeVideoRef = useRef(null);
@@ -479,27 +492,12 @@ function Overlay() {
         </>
       )}
 
-      {currentRoom === 'gallery' && (
-        <div className="gallery-nav-scroll" style={{ ...navRowStyle, ...(width < 1200 ? { left: 0, right: 0, transform: 'none', flexWrap: 'wrap', justifyContent: 'center' } : null), ...(isMobile ? { flexWrap: 'nowrap', justifyContent: 'flex-start', overflowX: 'auto', overflowY: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', width: '100%', padding: '0 14px 4px', boxSizing: 'border-box', bottom: 'calc(58px + env(safe-area-inset-bottom))', gap: '8px' } : null) }}>
-          {[...FALLBACK_PROJECTS, ...TIKTOK_PROJECTS].filter((p) => p.video).map((p) => (
-            <NavButton
-              key={p.id}
-              accent="rgba(201, 163, 92, 0.55)"
-              compact={isMobile}
-              onClick={() => openVideo({ src: p.video, poster: p.poster || p.front, title: p.title, description: p.description })}
-            >
-              ▶ {p.title}
-            </NavButton>
-          ))}
-        </div>
-      )}
-
       {currentRoom !== 'corridor' && (
         <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(14px, env(safe-area-inset-bottom))', width: '94vw', whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.6, fontSize: '0.58rem', letterSpacing: '0.16em' } : null) }}>
           {currentRoom === 'gallery'
             ? (isCoarse
-              ? 'Tocca un quadro per ingrandirlo e vederne i dettagli'
-              : 'Clicca un quadro per ingrandirlo e vederne i dettagli · Rotella per zoom')
+              ? 'Tocca un quadro per ingrandirlo · quelli con VIDEO si vedono sullo schermo centrale'
+              : 'Clicca un quadro per ingrandirlo · i quadri con il badge VIDEO si proiettano sullo schermo centrale · Trascina il salottino per spostarlo, Alt+trascina per ruotarlo · Rotella per zoom')
             : (isCoarse
               ? 'Tocca un quadro per ingrandirlo · Scorri col dito su/giù per zoom'
               : 'Clicca un quadro per ingrandirlo e vederne i dettagli · Rotella per zoom')}
@@ -511,6 +509,41 @@ function Overlay() {
         <span style={roomDotStyle} />
         {currentRoom === 'studio' ? 'Studio · Sala 01' : currentRoom === 'gallery' ? 'Galleria · Sala 02' : 'Corridoio'}
       </div>
+
+      {/* In ritratto stretto il campo orizzontale si stringe: suggerisci la rotazione */}
+      {(isMobile || isCoarse) && aspect < 1 && (
+        <div style={rotateHintStyle}>Ruota il telefono per una vista più ampia</div>
+      )}
+
+      {/* Rotazione del salottino in Galleria: tieni premuto per ruotare a 360° */}
+      {currentRoom === 'gallery' && (
+        <div style={{ ...sofaBoxStyle, bottom: isMobile ? '248px' : '118px' }}>
+          <button
+            type="button"
+            aria-label="Ruota il salottino in senso antiorario"
+            style={dollyButtonStyle}
+            onPointerDown={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 1 })); }}
+            onPointerUp={() => window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 0 }))}
+            onPointerLeave={() => window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 0 }))}
+            onPointerCancel={() => window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 0 }))}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            ⟲
+          </button>
+          <button
+            type="button"
+            aria-label="Ruota il salottino in senso orario"
+            style={dollyButtonStyle}
+            onPointerDown={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: -1 })); }}
+            onPointerUp={() => window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 0 }))}
+            onPointerLeave={() => window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 0 }))}
+            onPointerCancel={() => window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 0 }))}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            ⟳
+          </button>
+        </div>
+      )}
 
       {/* Avanzamento touch: tieni premuto + per andare verso le porte, − per allontanarti */}
       {(isMobile || isCoarse) && (
@@ -898,6 +931,32 @@ const compactButtonStyle = {
 };
 
 // Pulsanti touch +/− per avanzare verso le porte / allontanarsi (mobile)
+const rotateHintStyle = {
+  position: 'absolute',
+  top: 'calc(104px + env(safe-area-inset-top))',
+  left: '18px',
+  padding: '8px 14px',
+  borderRadius: '999px',
+  border: '1px solid rgba(242, 234, 217, 0.25)',
+  background: 'rgba(12, 11, 10, 0.55)',
+  backdropFilter: 'blur(10px)',
+  color: 'rgba(242, 234, 217, 0.85)',
+  fontFamily: "'Inter', system-ui, sans-serif",
+  fontSize: '0.62rem',
+  letterSpacing: '0.08em',
+  pointerEvents: 'none',
+  whiteSpace: 'nowrap',
+};
+
+const sofaBoxStyle = {
+  position: 'absolute',
+  right: '16px',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '10px',
+  pointerEvents: 'auto',
+};
+
 const dollyBoxStyle = {
   position: 'absolute',
   right: '18px',

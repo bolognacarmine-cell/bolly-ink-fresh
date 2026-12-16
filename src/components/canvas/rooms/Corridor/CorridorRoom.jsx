@@ -1,4 +1,4 @@
-import React, { useRef, useMemo, useState } from 'react';
+import React, { useRef, useMemo, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture, Billboard, Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
@@ -106,6 +106,15 @@ const CorridorRoom = () => {
     const greetingRef = useRef();
     const forearmRef = useRef();
     const [lampsOn, setLampsOn] = useState([true, true, true]);
+    // In ritratto (mobile) il marchio si ingrandisce e si alza un po': con campo
+    // verticale ampio rischia di sparire dietro la testa di Christian.
+    const [aspect, setAspect] = useState(() => window.innerWidth / Math.max(window.innerHeight, 1));
+    useEffect(() => {
+        const onResize = () => setAspect(window.innerWidth / Math.max(window.innerHeight, 1));
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+    const isPortrait = aspect < 1;
     const toggleLamp = (i) => setLampsOn((l) => l.map((v, k) => (k === i ? !v : v)));
 
     useFrame((state) => {
@@ -217,7 +226,7 @@ const CorridorRoom = () => {
             })}
 
             {/* ============ MARCHIO al posto della scritta neon ============ */}
-            <group position={[0, 2.60, -9.92]}>
+            <group position={[0, isPortrait ? 2.85 : 2.6, -9.92]} scale={isPortrait ? 1.3 : 1}>
                 <RoundedBox args={[0.78, 0.78, 0.045]} radius={0.015} smoothness={3}>
                     <meshStandardMaterial color="#171310" metalness={0.35} roughness={0.5} />
                 </RoundedBox>
@@ -451,12 +460,12 @@ const CorridorRoom = () => {
                 const toggle = (e) => { e.stopPropagation(); toggleLamp(i); };
                 return (
                     <group key={`lamp${i}`} position={[x, 0, -5]}>
-                        <mesh position={[0, 2.9, 0]}>
-                            <cylinderGeometry args={[0.01, 0.01, 1.0, 6]} />
+                        <mesh position={[0, 3.1, 0]}>
+                            <cylinderGeometry args={[0.01, 0.01, 0.6, 6]} />
                             <meshStandardMaterial color="#222" />
                         </mesh>
                         <mesh
-                            position={[0, 2.35, 0]}
+                            position={[0, 2.6, 0]}
                             onClick={toggle}
                             onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
                             onPointerOut={() => { document.body.style.cursor = 'auto'; }}
@@ -465,7 +474,7 @@ const CorridorRoom = () => {
                             <meshStandardMaterial color="#3a3a44" side={2} />
                         </mesh>
                         {/* Bulbo */}
-                        <mesh position={[0, 2.2, 0]} onClick={toggle}>
+                        <mesh position={[0, 2.45, 0]} onClick={toggle}>
                             <sphereGeometry args={[0.12, 12, 12]} />
                             <meshStandardMaterial
                                 color={on ? '#ffd9a0' : '#6b6259'}
@@ -474,11 +483,11 @@ const CorridorRoom = () => {
                             />
                         </mesh>
                         {/* Area di click più comoda */}
-                        <mesh position={[0, 2.28, 0]} onClick={toggle}>
+                        <mesh position={[0, 2.53, 0]} onClick={toggle}>
                             <sphereGeometry args={[0.62, 10, 8]} />
                             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
                         </mesh>
-                        {on && <pointLight position={[0, 2.1, 0]} intensity={20} color="#ffcf9e" distance={7} />}
+                        {on && <pointLight position={[0, 2.35, 0]} intensity={20} color="#ffcf9e" distance={7} />}
                     </group>
                 );
             })}

@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useTexture, Html, RoundedBox } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from '../../../../config/texturePreloadList';
 
@@ -89,6 +90,14 @@ const WALL_FRAMES = (() => {
     });
     return frames;
 })();
+
+// Quadri TikTok in alto alla parete (i loro video erano solo nei pulsanti in basso)
+const TT_FRAMES = [
+    { id: 'tt01', src: '/portfolio/tiktok-session-realism.jpg', x: -2.25 },
+    { id: 'tt03', src: '/portfolio/tiktok-seduta-giapponese.jpg', x: -0.75 },
+    { id: 'tt04', src: '/portfolio/tiktok-dimmi-cosa-vedi.jpg', x: 0.75 },
+    { id: 'tt05', src: '/portfolio/tiktok-il-lamento.jpg', x: 2.25 },
+];
 
 const FRAME_W = 2.25;
 const FRAME_H = 1.38;
@@ -246,7 +255,16 @@ const makeWeaveTexture = () => {
  * Quadro in cornice minimalista (nera) con passepartout crema e targhetta
  * in ottone sul bordo inferiore. Click = zoom/dettaglio a schermo intero.
  */
-const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = false, rotationY = 0, pos, frameW = FRAME_W, frameH = FRAME_H, matW = MAT_W, matH = MAT_H, imgW = IMG_W, imgH = IMG_H }) => (
+const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = false, rotationY = 0, pos, frameW = FRAME_W, frameH = FRAME_H, matW = MAT_W, matH = MAT_H, imgW = IMG_W, imgH = IMG_H, badgeTex = null, videoTagTex = null }) => {
+    const badgeRef = useRef(null);
+    // Badge VIDEO pulsante: si nota subito quali quadri diventano video
+    useFrame(({ clock }) => {
+        if (badgeRef.current && live) {
+            const s = 1 + Math.sin(clock.elapsedTime * 3 + x * 1.7 + y * 2.3) * 0.14;
+            badgeRef.current.scale.set(s, s, 1);
+        }
+    });
+    return (
     <group
         position={pos || [x, y, -5.92]}
         rotation={[0, rotationY, 0]}
@@ -265,17 +283,24 @@ const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = fal
             <planeGeometry args={[imgW, imgH]} />
             <meshBasicMaterial map={texture} toneMapped={false} />
         </mesh>
-        {live && (
-            <mesh position={[frameW / 2 - 0.09, frameH / 2 - 0.09, 0.055]}>
-                <sphereGeometry args={[0.035, 12, 10]} />
-                <meshBasicMaterial color="#ff3b2f" toneMapped={false} />
+        {live && badgeTex && (
+            <mesh ref={badgeRef} position={[frameW / 2 - 0.03, frameH / 2 - 0.03, 0.06]}>
+                <planeGeometry args={[0.19, 0.19]} />
+                <meshBasicMaterial map={badgeTex} transparent toneMapped={false} />
             </mesh>
         )}
-        {/* Targhetta in ottone */}
-        <mesh position={[0, -frameH / 2 + 0.055, 0.05]}>
-            <boxGeometry args={[0.34, 0.045, 0.012]} />
-            <meshStandardMaterial color="#b08d4f" metalness={0.85} roughness={0.35} />
-        </mesh>
+        {/* Targhetta: rossa "▶ VIDEO" per i quadri con video, ottone per gli altri */}
+        {live && videoTagTex ? (
+            <mesh position={[0, -frameH / 2 + 0.055, 0.055]}>
+                <planeGeometry args={[0.44, 0.1]} />
+                <meshBasicMaterial map={videoTagTex} transparent toneMapped={false} />
+            </mesh>
+        ) : (
+            <mesh position={[0, -frameH / 2 + 0.055, 0.05]}>
+                <boxGeometry args={[0.34, 0.045, 0.012]} />
+                <meshStandardMaterial color="#b08d4f" metalness={0.85} roughness={0.35} />
+            </mesh>
+        )}
         {/* Didascalia sotto la cornice (solo dove c'è spazio: fila bassa) */}
         {caption && (
             <Html position={[0, -frameH / 2 - 0.24, 0.1]} center distanceFactor={3.5} occlude={false}>
@@ -283,9 +308,68 @@ const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = fal
             </Html>
         )}
     </group>
-);
+    );
+};
 
 // Catalogo video dell'evidenza Instagram "tattoo" (usato dalla telecamera live)
+
+/** Badge rotondo rosso con triangolo play: marca i quadri che diventano video. */
+const makePlayBadgeTexture = () => {
+    const S = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = S;
+    canvas.height = S;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#d92b21';
+    ctx.beginPath();
+    ctx.arc(S / 2, S / 2, 118, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(S / 2, S / 2, 103, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(102, 80);
+    ctx.lineTo(102, 176);
+    ctx.lineTo(182, 128);
+    ctx.closePath();
+    ctx.fill();
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+};
+
+/** Targhetta rossa "▶ VIDEO" al posto della targhetta in ottone sui quadri video. */
+const makeVideoTagTexture = () => {
+    const W = 512;
+    const H = 112;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#8e231b');
+    grad.addColorStop(1, '#5c130e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, W - 8, H - 8, 18);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232, 200, 122, 0.9)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#f7ead2';
+    ctx.font = "700 52px Arial, sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('▶ VIDEO', W / 2, H / 2 + 2);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+};
 
 /** Targhetta frontale della pila: titolo del video ben leggibile, fondo scuro e filetto oro. */
 const makeTitlePlateTexture = (title, accent = '#a63a2e') => {
@@ -417,9 +501,9 @@ const SpotFixture = ({ from, to, on, onToggle }) => {
     );
 };
 
-const CAMERA_POS = [4.2, -1.25, -3.15];   // vicino ai quadri, ben visibile
-const CAMERA_YAW = -0.657; // obiettivo (locale -z) puntato al riquadro proiettato
-const PROJECTOR_SCREEN = [6.35, 1.55, -5.94];
+const CAMERA_POS = [1.7, -1.25, -2.75];   // più vicina allo schermo centrale, fuori dal centro visivo
+const CAMERA_YAW = 0.5; // obiettivo (locale -z) puntato al riquadro proiettato al centro dei quadri
+const PROJECTOR_SCREEN = [0, 1.12, -5.84];
 
 /** Cinepresa che proietta il video scelto dal visitatore direttamente sulla parete. */
 const BroadcastCamera = ({ selected }) => {
@@ -492,7 +576,48 @@ const BroadcastCamera = ({ selected }) => {
         }
     }, [selected]);
 
-    const screenTex = selected?.src && ready && textureRef.current ? textureRef.current : placeholder;
+    const [stillTex, setStillTex] = useState(null);
+    const screenMatRef = useRef(null);
+
+    // Immagine fissa (quadro senza video): caricata per lo schermo centrale
+    useEffect(() => {
+        if (selected?.src || !selected?.image) { setStillTex(null); return undefined; }
+        let alive = true;
+        let tex = null;
+        new THREE.TextureLoader().loadAsync(selected.image).then((loaded) => {
+            if (!alive) { loaded.dispose(); return; }
+            tex = loaded;
+            loaded.colorSpace = THREE.SRGBColorSpace;
+            loaded.anisotropy = 8;
+            setStillTex(loaded);
+        }).catch(() => {});
+        return () => { alive = false; if (tex) tex.dispose(); };
+    }, [selected]);
+
+    // Dissolvenza all'arrivo di un nuovo contenuto sullo schermo
+    useEffect(() => {
+        if (screenMatRef.current) screenMatRef.current.opacity = 0.15;
+    }, [selected]);
+
+    const screenTex = selected?.src && ready && textureRef.current ? textureRef.current : (stillTex || placeholder);
+
+    useFrame(({ clock }, delta) => {
+        if (screenMatRef.current) {
+            const m = screenMatRef.current;
+            m.opacity += (0.96 - m.opacity) * Math.min(1, delta * 3.5);
+        }
+        // Ken Burns: zoom lento e panoramica dolce per le immagini fisse
+        if (stillTex && !selected?.src) {
+            const t = clock.elapsedTime;
+            const cycle = 0.5 - 0.5 * Math.cos(t * 0.22);
+            const rep = 1 - cycle * 0.2;
+            stillTex.repeat.set(rep, rep);
+            stillTex.offset.set(
+                (1 - rep) / 2 + Math.sin(t * 0.17) * (1 - rep) * 0.35,
+                (1 - rep) / 2 + Math.cos(t * 0.13) * (1 - rep) * 0.3
+            );
+        }
+    });
     const legs = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
     // Fascio di proiezione: dalla lente (ruotata con la cinepresa) al riquadro sul muro
     const lensVec = new THREE.Vector3(0, 1.17, -0.34).applyAxisAngle(new THREE.Vector3(0, 1, 0), CAMERA_YAW);
@@ -622,17 +747,17 @@ const BroadcastCamera = ({ selected }) => {
             <primitive object={lightTarget} position={target} />
             <spotLight position={lens} target={lightTarget} angle={0.5} penumbra={0.8} intensity={selected?.src ? 18 : 5} color="#fff1d2" distance={beamLen + 1.5} />
 
-            {/* Video scelto proiettato sulla parete (a destra dei quadri) */}
+            {/* Video scelto proiettato sulla parete, al centro dei quadri */}
             <mesh position={PROJECTOR_SCREEN}>
                 <planeGeometry args={[1.42, 2.05]} />
-                <meshBasicMaterial map={screenTex} toneMapped={false} transparent opacity={0.96} />
+                <meshBasicMaterial ref={screenMatRef} map={screenTex} toneMapped={false} transparent opacity={0.96} />
             </mesh>
             {/* Cornice luminosa del riquadro proiettato */}
             <mesh position={[PROJECTOR_SCREEN[0], PROJECTOR_SCREEN[1], PROJECTOR_SCREEN[2] - 0.008]}>
                 <planeGeometry args={[1.52, 2.15]} />
                 <meshBasicMaterial color="#201810" toneMapped={false} />
             </mesh>
-            <Html position={[PROJECTOR_SCREEN[0], 0.36, PROJECTOR_SCREEN[2] + 0.02]} center distanceFactor={4}>
+            <Html position={[PROJECTOR_SCREEN[0], 0.32, PROJECTOR_SCREEN[2] + 0.02]} center distanceFactor={4}>
                 <div style={liveLabelStyle}>{selected?.title || 'IN PROIEZIONE · SCEGLI UN QUADRO'}</div>
             </Html>
         </group>
@@ -695,8 +820,128 @@ const makeVintageLeatherTexture = () => {
 /** Salottino compatto al centro, girato verso i quadri, pelle marrone vintage. */
 const LoungeSofa = () => {
     const leather = useMemo(makeVintageLeatherTexture, []);
+    const { camera, controls } = useThree();
+    // Spostabile col drag sul pavimento e ruotabile a 360°:
+    // Alt+drag o tasto destro, torsione a due dita sul touch, pulsanti ⟲⟳ in overlay.
+    const [pos, setPos] = useState([0, -1.25, -4.6]);
+    const posRef = useRef([0, -1.25, -4.6]);
+    const [yaw, setYaw] = useState(Math.PI);
+    const yawRef = useRef(Math.PI);
+    const dragRef = useRef(null);
+    const rotDirRef = useRef(0);
+    const pointersRef = useRef(new Map());
+    const floorPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.25), []);
+    const raycaster = useMemo(() => new THREE.Raycaster(), []);
+
+    const applyYaw = (v) => { yawRef.current = v; setYaw(v); };
+    const applyPos = (p) => { posRef.current = p; setPos(p); };
+
+    useFrame((_, delta) => {
+        if (rotDirRef.current) applyYaw(yawRef.current + rotDirRef.current * delta * 1.4);
+    });
+    useEffect(() => {
+        const onRot = (e) => { rotDirRef.current = e.detail || 0; };
+        window.addEventListener('bolly:sofa-rot', onRot);
+        return () => window.removeEventListener('bolly:sofa-rot', onRot);
+    }, []);
+
+    const pointerToFloor = (clientX, clientY) => {
+        const ndc = new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const hit = new THREE.Vector3();
+        return raycaster.ray.intersectPlane(floorPlane, hit) ? hit : null;
+    };
+    const endDrag = () => {
+        dragRef.current = null;
+        pointersRef.current.clear();
+        if (controls) controls.enabled = true;
+        document.body.style.cursor = 'auto';
+    };
+    const onDown = (e) => {
+        e.stopPropagation();
+        pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (controls) controls.enabled = false;
+        document.body.style.cursor = 'grabbing';
+        if (pointersRef.current.size >= 2) {
+            const [p1, p2] = [...pointersRef.current.values()];
+            dragRef.current = { mode: 'twist', lastAngle: Math.atan2(p2.y - p1.y, p2.x - p1.x) };
+            return;
+        }
+        if (e.altKey || e.button === 2) {
+            dragRef.current = { mode: 'rotate', startX: e.clientX, startYaw: yawRef.current };
+            return;
+        }
+        const hit = pointerToFloor(e.clientX, e.clientY);
+        if (!hit) { endDrag(); return; }
+        dragRef.current = { mode: 'move', offsetX: posRef.current[0] - hit.x, offsetZ: posRef.current[2] - hit.z };
+    };
+    useEffect(() => {
+        const angleDiff = (a, b) => {
+            let d = a - b;
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            return d;
+        };
+        const onMove = (ev) => {
+            if (pointersRef.current.has(ev.pointerId)) {
+                pointersRef.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            }
+            const d = dragRef.current;
+            if (!d) return;
+            if (d.mode === 'twist') {
+                const pts = [...pointersRef.current.values()];
+                if (pts.length < 2) return;
+                const ang = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+                applyYaw(yawRef.current + angleDiff(ang, d.lastAngle));
+                d.lastAngle = ang;
+            } else if (d.mode === 'rotate') {
+                applyYaw(d.startYaw + (ev.clientX - d.startX) * 0.01);
+            } else if (d.mode === 'move') {
+                const hit = pointerToFloor(ev.clientX, ev.clientY);
+                if (!hit) return;
+                applyPos([
+                    Math.max(-3.2, Math.min(3.2, hit.x + d.offsetX)),
+                    -1.25,
+                    Math.max(-5.2, Math.min(-1.6, hit.z + d.offsetZ)),
+                ]);
+            }
+        };
+        const onUp = (ev) => {
+            pointersRef.current.delete(ev.pointerId);
+            if (!dragRef.current) return;
+            if (pointersRef.current.size >= 2) {
+                const pts = [...pointersRef.current.values()];
+                dragRef.current = { mode: 'twist', lastAngle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) };
+                return;
+            }
+            if (pointersRef.current.size === 1 && dragRef.current.mode === 'twist') {
+                const [p] = [...pointersRef.current.values()];
+                const hit = pointerToFloor(p.x, p.y);
+                dragRef.current = hit
+                    ? { mode: 'move', offsetX: posRef.current[0] - hit.x, offsetZ: posRef.current[2] - hit.z }
+                    : null;
+                return;
+            }
+            endDrag();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        return () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [camera, controls, raycaster, floorPlane]);
     return (
-        <group position={[0, -1.25, -3.7]} rotation={[0, Math.PI, 0]}>
+        <group
+            position={pos}
+            rotation={[0, yaw, 0]}
+            onPointerDown={onDown}
+            onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'grab'; }}
+            onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+        >
             {/* Base */}
             <RoundedBox position={[0, 0.23, 0]} args={[1.72, 0.32, 0.78]} radius={0.06} smoothness={4}>
                 <meshStandardMaterial map={leather} color="#8a5a3c" roughness={0.85} />
@@ -735,6 +980,10 @@ const GalleryRoom = () => {
     // la fila bassa TikTok non è più incorniciata (i video restano nei pulsanti).
     const wallTextures = useTexture(WALL_FRAMES.map((f) => f.src));
     wallTextures.forEach((tex) => { if (tex) tex.colorSpace = THREE.SRGBColorSpace; });
+    const ttTextures = useTexture(TT_FRAMES.map((f) => f.src));
+    ttTextures.forEach((tex) => { if (tex) tex.colorSpace = THREE.SRGBColorSpace; });
+    const badgeTex = useMemo(makePlayBadgeTexture, []);
+    const videoTagTex = useMemo(makeVideoTagTexture, []);
 
     const wallTex = useMemo(makeGalleryWallTexture, []);
     const woodTex = useMemo(makeWoodTexture, []);
@@ -851,12 +1100,12 @@ const GalleryRoom = () => {
                         title={f.title || f.captionLabel || (project ? project.title : '')}
                         caption={!!f.captionLabel}
                         live={!!detail.video}
+                        badgeTex={badgeTex}
+                        videoTagTex={videoTagTex}
                         onZoom={() => {
-                            if (detail.video) {
-                                setBroadcast({ src: detail.video, poster: detail.poster || detail.src, title: detail.title, description: detail.description });
-                            } else {
-                                window.dispatchEvent(new CustomEvent('bolly:open-artwork', { detail }));
-                            }
+                            // Ogni quadro va allo schermo centrale: video se esiste,
+                            // altrimenti immagine fissa animata (Ken Burns)
+                            setBroadcast({ src: detail.video || null, image: detail.src, poster: detail.poster || detail.src, title: detail.title, description: detail.description });
                         }}
                         x={f.x}
                         y={f.y}
@@ -866,6 +1115,30 @@ const GalleryRoom = () => {
                         matH={f.mat[1]}
                         imgW={f.img[0]}
                         imgH={f.img[1]}
+                    />
+                );
+            })}
+
+            {/* Quadri TikTok in alto: diventano video sullo schermo centrale */}
+            {TT_FRAMES.map((f, i) => {
+                const project = TIKTOK_PROJECTS.find((p) => p.id === f.id);
+                return (
+                    <FramedPrint
+                        key={f.id}
+                        texture={ttTextures[i]}
+                        title={project.title}
+                        live
+                        badgeTex={badgeTex}
+                        videoTagTex={videoTagTex}
+                        onZoom={() => setBroadcast({ src: project.video, poster: project.poster || project.front, title: project.title, description: project.description })}
+                        x={f.x}
+                        y={3.95}
+                        frameW={1.24}
+                        frameH={1.0}
+                        matW={1.12}
+                        matH={0.88}
+                        imgW={0.6}
+                        imgH={0.82}
                     />
                 );
             })}
