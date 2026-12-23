@@ -188,6 +188,7 @@ function TouchScrollZoom() {
 function ShadowEnabler() {
   const { scene } = useThree();
   const { currentRoom } = useScene();
+  const { tier } = usePerformance();
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -204,7 +205,8 @@ function ShadowEnabler() {
         } else if (o.isSpotLight && spots < 2) {
           spots += 1;
           o.castShadow = true;
-          o.shadow.mapSize.set(1024, 1024);
+          const shadowSize = tier === 'HIGH' ? 2048 : 1024;
+          o.shadow.mapSize.set(shadowSize, shadowSize);
           o.shadow.bias = -0.0004;
           o.shadow.normalBias = 0.03;
           o.shadow.camera.near = 0.5;
@@ -213,7 +215,7 @@ function ShadowEnabler() {
       });
     });
     return () => cancelAnimationFrame(id);
-  }, [scene, currentRoom]);
+  }, [scene, currentRoom, tier]);
 
   return null;
 }
@@ -227,7 +229,7 @@ function AdaptiveDpr() {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     if (coarse || tier === 'LOW') setDpr(1.25);
     else if (tier === 'MEDIUM') setDpr(1.5);
-    else setDpr(1.75);
+    else setDpr(2);
   }, [tier, setDpr]);
 
   return null;
@@ -731,7 +733,7 @@ function App() {
         <div className="app-shell" style={{ position: 'relative', width: '100%' }} onContextMenu={(e) => e.preventDefault()}>
           <Canvas
             gl={{ antialias: true, powerPreference: 'high-performance' }}
-            dpr={[1, 1.75]}
+            dpr={[1, 2]}
             camera={{ position: [0, 0.7, 2.4], fov: 60 }}
             shadows="soft"
             onCreated={({ gl }) => { gl.toneMappingExposure = 1.12; }}
