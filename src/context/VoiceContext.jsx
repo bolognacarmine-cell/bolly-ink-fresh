@@ -298,7 +298,7 @@ export const VoiceProvider = ({ children }) => {
         const timer = window.setTimeout(() => {
             const room = roomRef.current;
             if (room === 'corridor') {
-                # Prima volta che si torna in corridoio: ricorda il contatto
+                // Prima volta che si torna in corridoio: ricorda il contatto
                 if (!welcomeDoneRef.current) {
                     playLineRef.current?.('contatto');
                     welcomeDoneRef.current = true;
