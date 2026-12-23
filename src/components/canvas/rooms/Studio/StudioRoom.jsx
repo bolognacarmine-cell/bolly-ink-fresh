@@ -178,6 +178,7 @@ const STEAM_PARTICLES = Array.from({ length: 14 }, (_, i) => ({
 // Fumo/calore che sale dalla tazza di caffè, animato in useFrame
 const CoffeeSteam = ({ position = [0, 0, 0] }) => {
     const groupRef = useRef(null);
+    const mouthRef = useRef();
     const steamTex = useMemo(() => createSteamTexture(), []);
 
     useFrame(({ clock }) => {
