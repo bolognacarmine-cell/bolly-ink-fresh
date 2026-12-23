@@ -15,7 +15,7 @@ import { useScene } from './SceneContext';
 export const VOICE_LINES = {
     benvenuto: {
         src: '/audio/voce/benvenuto.mp3',
-        text: 'Ciao, sono Christian. Benvenuto nel mio mondo del tatuaggio. Questo è Bolly Ink. Qui ogni storia prende forma sulla pelle, con calma, ascolto e precisione. Vieni, ti accompagno alla scoperta dello studio e della galleria.',
+        text: 'Ciao, sono Christian. Benvenuto nel mio mondo del tatuaggio. Qui ogni storia prende forma sulla pelle, con calma, ascolto e precisione. Vieni, ti accompagno alla scoperta dello studio e della galleria.',
     },
     studio: {
         src: '/audio/voce/studio.mp3',
@@ -23,7 +23,7 @@ export const VOICE_LINES = {
     },
     galleria: {
         src: '/audio/voce/galleria.mp3',
-        text: 'Eccoci nella galleria. Qui puoi scoprire i miei tatuaggi e i video dei lavori che ho realizzato. Clicca su un quadro per vedere i dettagli, oppure scegli un video e lo proiettiamo sullo schermo.',
+        text: 'Eccoci nella galleria. Qui puoi scoprire i miei tatuaggi e i video dei lavori che ho realizzato. Clicca su un quadro per vedere i dettagli, oppure scegli un video e lo proietto sullo schermo.',
     },
     corridoio: {
         src: '/audio/voce/corridoio.mp3',
