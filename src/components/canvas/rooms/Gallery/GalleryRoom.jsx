@@ -960,10 +960,94 @@ const LoungeSofa = () => {
                     <meshStandardMaterial map={leather} color="#7c5137" roughness={0.86} />
                 </RoundedBox>
             ))}
-            {/* Cuscino consumato */}
+            {/* Filetto in ottone lungo la base */}
+            {[-0.79, 0.79].map((x) => (
+                <mesh key={`trim-v${x}`} position={[x, 0.075, 0]}>
+                    <boxGeometry args={[0.018, 0.018, 0.72]} />
+                    <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.3} />
+                </mesh>
+            ))}
+            <mesh position={[0, 0.075, 0.385]}>
+                <boxGeometry args={[1.58, 0.018, 0.018]} />
+                <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.3} />
+            </mesh>
+
+            {/* Cuciture a canali sullo schienale (effetto pelle imbottita) */}
+            {[-0.5, -0.25, 0, 0.25, 0.5].map((x) => (
+                <mesh key={`seam${x}`} position={[x, 0.66, -0.246]}>
+                    <boxGeometry args={[0.012, 0.44, 0.012]} />
+                    <meshStandardMaterial map={leather} color="#5c3824" roughness={0.92} />
+                </mesh>
+            ))}
+            {[-0.42, 0, 0.42].map((x) => (
+                <mesh key={`button${x}`} position={[x, 0.6, -0.244]} rotation={[Math.PI / 2, 0, 0]}>
+                    <cylinderGeometry args={[0.018, 0.018, 0.012, 12]} />
+                    <meshStandardMaterial color="#4c2d1d" roughness={0.7} />
+                </mesh>
+            ))}
+
+            {/* Cuciture della seduta */}
+            {[-0.42, 0, 0.42].map((x) => (
+                <mesh key={`seatseam${x}`} position={[x, 0.505, 0.02]}>
+                    <boxGeometry args={[0.01, 0.008, 0.62]} />
+                    <meshStandardMaterial color="#5c3824" roughness={0.9} />
+                </mesh>
+            ))}
+
+            {/* Cuscino centrale consumato */}
             <RoundedBox position={[0, 0.6, -0.2]} args={[0.56, 0.34, 0.12]} radius={0.04} smoothness={4}>
                 <meshStandardMaterial map={leather} color="#a06c4b" roughness={0.9} />
             </RoundedBox>
+            <mesh position={[0, 0.6, -0.262]}>
+                <torusGeometry args={[0.02, 0.0025, 6, 16]} />
+                <meshStandardMaterial color="#c9a35c" metalness={0.8} roughness={0.35} />
+            </mesh>
+            {/* Cuscini d'arredo: inchiostro e ottone */}
+            <RoundedBox position={[-0.5, 0.565, -0.14]} rotation={[0.08, 0.16, 0.14]} args={[0.34, 0.32, 0.1]} radius={0.045} smoothness={4}>
+                <meshStandardMaterial color="#1d1c22" roughness={0.88} />
+            </RoundedBox>
+            <RoundedBox position={[0.5, 0.56, -0.15]} rotation={[0.06, -0.14, -0.1]} args={[0.32, 0.3, 0.1]} radius={0.045} smoothness={4}>
+                <meshStandardMaterial color="#b98f4f" roughness={0.9} />
+            </RoundedBox>
+            {/* Retro imbottito: canali, bottoni e borchie in ottone (visibili dalla sala) */}
+            {[-0.5, -0.25, 0, 0.25, 0.5].map((x) => (
+                <mesh key={`backseam${x}`} position={[x, 0.66, -0.416]}>
+                    <boxGeometry args={[0.014, 0.44, 0.012]} />
+                    <meshStandardMaterial map={leather} color="#5c3824" roughness={0.92} />
+                </mesh>
+            ))}
+            {[-0.42, -0.21, 0, 0.21, 0.42].map((x) => (
+                <mesh key={`backstud${x}`} position={[x, 0.86, -0.419]}>
+                    <sphereGeometry args={[0.011, 10, 10]} />
+                    <meshStandardMaterial color="#c9a35c" metalness={0.9} roughness={0.25} />
+                </mesh>
+            ))}
+            {[-0.72, -0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54, 0.72].map((x) => (
+                <mesh key={`backtrim${x}`} position={[x, 0.43, -0.418]}>
+                    <sphereGeometry args={[0.009, 8, 8]} />
+                    <meshStandardMaterial color="#c9a35c" metalness={0.9} roughness={0.3} />
+                </mesh>
+            ))}
+            {/* Plaid piegato sullo schienale */}
+            <group position={[0.28, 0.935, -0.33]}>
+                <RoundedBox args={[0.46, 0.045, 0.24]} radius={0.02} smoothness={3}>
+                    <meshStandardMaterial color="#2c3340" roughness={0.95} />
+                </RoundedBox>
+                <RoundedBox position={[0, -0.12, -0.105]} args={[0.46, 0.28, 0.03]} radius={0.012} smoothness={3}>
+                    <meshStandardMaterial color="#2c3340" roughness={0.95} />
+                </RoundedBox>
+                {[-0.15, 0, 0.15].map((x) => (
+                    <mesh key={`plaidstripe${x}`} position={[x, -0.12, -0.122]}>
+                        <boxGeometry args={[0.035, 0.28, 0.006]} />
+                        <meshStandardMaterial color="#c9a35c" roughness={0.7} />
+                    </mesh>
+                ))}
+            </group>
+            {/* Rotolo di pelle appoggiato al bracciolo */}
+            <mesh position={[0.86, 0.44, 0.02]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.085, 0.085, 0.5, 20]} />
+                <meshStandardMaterial map={leather} color="#8a5a3c" roughness={0.85} />
+            </mesh>
             {/* Piedini in metallo nero */}
             {[[-0.66, 0.26], [0.66, 0.26], [-0.66, -0.26], [0.66, -0.26]].map(([x, z], i) => (
                 <mesh key={i} position={[x, 0.05, z]}>

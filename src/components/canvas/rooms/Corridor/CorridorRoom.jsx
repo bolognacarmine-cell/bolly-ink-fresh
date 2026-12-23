@@ -340,6 +340,65 @@ const CorridorRoom = () => {
                         <pointLight position={[0, -0.18, 0]} intensity={6} color="#ffd9a0" distance={3} />
                     </group>
                 </group>
+                {/* Blocco appunti aperto con schizzo e matita */}
+                <group position={[-0.12, -0.333, 0.2]} rotation={[0, 0.18, 0]}>
+                    <RoundedBox args={[0.36, 0.014, 0.26]} radius={0.006} smoothness={3}>
+                        <meshStandardMaterial color="#e9e1d2" roughness={0.9} />
+                    </RoundedBox>
+                    <mesh position={[0, 0.0085, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                        <planeGeometry args={[0.16, 0.22]} />
+                        <meshStandardMaterial color="#f6f0e4" roughness={0.95} />
+                    </mesh>
+                    <mesh position={[-0.07, 0.0095, -0.02]} rotation={[-Math.PI / 2, 0, 0.3]}>
+                        <ringGeometry args={[0.03, 0.042, 18, 1, 0, Math.PI * 1.4]} />
+                        <meshStandardMaterial color="#1b1b21" roughness={0.6} />
+                    </mesh>
+                    <mesh position={[0.04, 0.0095, 0.05]} rotation={[-Math.PI / 2, 0, -0.5]}>
+                        <planeGeometry args={[0.09, 0.012]} />
+                        <meshStandardMaterial color="#1b1b21" roughness={0.6} />
+                    </mesh>
+                    <mesh position={[0.04, 0.0095, 0.02]} rotation={[-Math.PI / 2, 0, 0.15]}>
+                        <planeGeometry args={[0.07, 0.008]} />
+                        <meshStandardMaterial color="#7a1f2c" roughness={0.6} />
+                    </mesh>
+                    <mesh position={[0.21, 0.02, 0.03]} rotation={[Math.PI / 2, 0, 0.9]}>
+                        <cylinderGeometry args={[0.005, 0.005, 0.24, 8]} />
+                        <meshStandardMaterial color="#1a1a20" roughness={0.4} metalness={0.2} />
+                    </mesh>
+                    <mesh position={[0.315, 0.02, 0.098]} rotation={[Math.PI / 2, 0, 0.9]}>
+                        <coneGeometry args={[0.005, 0.02, 8]} />
+                        <meshStandardMaterial color="#d9c6a3" roughness={0.6} />
+                    </mesh>
+                </group>
+
+                {/* Portapenne in metallo con penne e pennelli */}
+                <group position={[0.36, -0.292, -0.02]}>
+                    <mesh>
+                        <cylinderGeometry args={[0.042, 0.038, 0.095, 18]} />
+                        <meshStandardMaterial color="#1d1c22" metalness={0.55} roughness={0.4} />
+                    </mesh>
+                    <mesh position={[0, 0.048, 0]}>
+                        <torusGeometry args={[0.04, 0.0035, 6, 20]} />
+                        <meshStandardMaterial color="#c9a35c" metalness={0.85} roughness={0.25} />
+                    </mesh>
+                    {[
+                        [-0.012, 0.008, 0.09, '#c9a35c'],
+                        [0.01, -0.008, 0.11, '#7a1f2c'],
+                        [0.0, 0.014, 0.1, '#1b1b21'],
+                    ].map(([x, z, len, color], i) => (
+                        <group key={`rpen${i}`} position={[x, 0.045, z]} rotation={[z * 8, 0, x * 12]}>
+                            <mesh position={[0, len / 2, 0]}>
+                                <cylinderGeometry args={[0.004, 0.0045, len, 6]} />
+                                <meshStandardMaterial color={color} roughness={0.5} />
+                            </mesh>
+                            <mesh position={[0, len + 0.008, 0]}>
+                                <coneGeometry args={[0.0045, 0.018, 6]} />
+                                <meshStandardMaterial color={color} roughness={0.4} />
+                            </mesh>
+                        </group>
+                    ))}
+                </group>
+
                 {/* Telefono per prenotazioni WhatsApp */}
                 <BookingPhone position={[0.92, -0.33, 0.12]} rotation={[0, -0.12, 0]} />
 

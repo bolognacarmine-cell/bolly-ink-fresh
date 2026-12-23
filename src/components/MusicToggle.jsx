@@ -119,7 +119,6 @@ const LICENSED_TRACKS = [
 
 const MusicToggle = () => {
     const [playing, setPlaying] = useState(false);
-    const [hover, setHover] = useState(false);
     const trackRef = useRef(null);
     const ctxRef = useRef(null);
     const outRef = useRef(null);
@@ -224,49 +223,18 @@ const MusicToggle = () => {
     return (
         <button
             type="button"
-            className="ui-btn"
+            className="ui-btn bi-chip bi-music"
             aria-pressed={playing}
             aria-label={playing ? 'Disattiva la musica' : 'Attiva la musica'}
             title="Filodiffusione jazz"
             onClick={toggle}
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => setHover(false)}
-            onFocus={() => setHover(true)}
-            onBlur={() => setHover(false)}
-            style={{
-                ...musicButtonStyle,
-                borderColor: hover ? 'rgba(201,163,92,0.6)' : musicButtonStyle.border,
-                background: hover ? 'rgba(201,163,92,0.12)' : musicButtonStyle.background,
-                color: hover ? '#f5eee1' : musicButtonStyle.color,
-            }}
         >
             <span className={`music-bars${playing ? ' is-on' : ''}`} aria-hidden="true">
                 <i /><i /><i />
             </span>
-            Musica
+            <span className="bi-music-label">Musica</span>
         </button>
     );
-};
-
-const musicButtonStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '9px',
-    padding: '10px 16px',
-    borderRadius: '999px',
-    border: '1px solid rgba(242, 234, 217, 0.18)',
-    background: 'rgba(12, 11, 10, 0.42)',
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
-    color: 'rgba(242, 234, 217, 0.82)',
-    fontFamily: "'Inter', system-ui, sans-serif",
-    fontSize: '0.6rem',
-    fontWeight: 500,
-    letterSpacing: '0.2em',
-    textTransform: 'uppercase',
-    cursor: 'pointer',
-    pointerEvents: 'auto',
-    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.35)',
 };
 
 export default MusicToggle;

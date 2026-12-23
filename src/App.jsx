@@ -5,10 +5,10 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { SceneProvider, useScene } from './context/SceneContext';
 import { PerformanceMonitor, usePerformance } from './context/PerformanceContext';
+import MusicToggle from './components/MusicToggle';
 import { CorridorRoom } from './components/canvas/rooms/Corridor/CorridorRoom';
 import { StudioRoom } from './components/canvas/rooms/Studio/StudioRoom';
 import { GalleryRoom } from './components/canvas/rooms/Gallery/GalleryRoom';
-import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from './config/texturePreloadList';
 
 // Punto focale per stanza (dove punta la camera / orbit)
 const ROOM_TARGETS = {
@@ -307,34 +307,46 @@ function SceneRoot() {
   );
 }
 
-// Bottone di navigazione con stato hover coerente
-function NavButton({ children, accent, onClick, compact = false }) {
-  const [hover, setHover] = useState(false);
+// Bottone di navigazione con icona e stato hover gestito via CSS
+function NavButton({ children, accent, onClick, compact = false, icon }) {
   return (
     <button
-      style={{
-        ...navButtonStyle,
-        ...(compact ? compactButtonStyle : null),
-        borderColor: hover ? 'rgba(201, 163, 92, 0.85)' : accent,
-        background: hover ? 'rgba(201, 163, 92, 0.14)' : (compact ? compactButtonStyle.background : navButtonStyle.background),
-        transform: hover ? 'translateY(-1px)' : 'none',
-        boxShadow: hover
-          ? '0 14px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)'
-          : navButtonStyle.boxShadow,
-      }}
+      type="button"
+      className={`ui-btn bi-nav-btn${compact ? ' is-compact' : ''}`}
+      style={accent ? { '--nav-accent': accent } : undefined}
       onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
     >
-      {children}
+      {icon && <span className="bi-nav-icon" aria-hidden="true">{icon}</span>}
+      <span>{children}</span>
     </button>
   );
 }
 
+const IconArrowLeft = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M19 12H5M11 18l-6-6 6-6" />
+  </svg>
+);
+
+const IconDoor = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M13 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+    <path d="M10 17l5-5-5-5M15 12H3" />
+  </svg>
+);
+
+const IconFrame = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="16" rx="1.5" />
+    <path d="M3 15l5-5 4 4 3-3 6 6" />
+    <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 // Overlay HTML (titolo, navigazione)
 function Overlay() {
   const { currentRoom, setCurrentRoom } = useScene();
-  const { isMobile, isCoarse, width, aspect } = useViewport();
+  const { isMobile, isCoarse, aspect } = useViewport();
   const [video, setVideo] = useState(null);
   const [artwork, setArtwork] = useState(null);
   const closeVideoRef = useRef(null);
@@ -456,70 +468,74 @@ function Overlay() {
   }, [artwork]);
 
   return (
-    <div style={overlayStyle}>
-      <header style={{ ...headerStyle, ...(isMobile ? { top: '16px', left: '18px' } : null) }}>
-        <h1 style={{ ...brandStyle, ...(isMobile ? { fontSize: '0.86rem', letterSpacing: '0.1em' } : null) }}>Bolly Ink</h1>
-        <span style={{ ...brandSubStyle, ...(isMobile ? { fontSize: '0.5rem', letterSpacing: '0.24em' } : null) }}>Tattoo Studio · Christian</span>
-        <span style={brandRuleStyle} />
+    <div className="bi-overlay">
+      <header className="bi-header">
+        <img className="bi-emblem" src="/brand-emblem.png" alt="" aria-hidden="true" />
+        <div className="bi-brand-text">
+          <h1 className="bi-brand">Bolly Ink</h1>
+          <span className="bi-brand-sub">Tattoo Studio · Christian</span>
+          <span className="bi-brand-rule" />
+        </div>
       </header>
 
-      <div style={{ ...topRightStyle, ...(isMobile ? { top: '16px', right: '16px', gap: '8px' } : null) }}>
+      <div className="bi-top-right">
+        <MusicToggle />
         {currentRoom !== 'corridor' && (
           <button
-            className="ui-btn"
-            style={{ ...backButtonStyle, ...(isMobile ? { padding: '10px 14px', fontSize: '0.56rem', letterSpacing: '0.16em' } : null) }}
+            type="button"
+            className="ui-btn bi-chip bi-back"
             onClick={() => setCurrentRoom('corridor')}
-            onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(201,163,92,0.6)'; e.currentTarget.style.background = 'rgba(201,163,92,0.12)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(242,234,217,0.18)'; e.currentTarget.style.background = 'rgba(12,11,10,0.42)'; }}
           >
-            ← Corridoio
+            <IconArrowLeft />
+            <span>Corridoio</span>
           </button>
         )}
       </div>
 
       {currentRoom === 'corridor' && (
         <>
-          <div style={{ ...navRowStyle, ...(isMobile ? { flexWrap: 'wrap', justifyContent: 'center', width: '100%', padding: '0 14px', boxSizing: 'border-box' } : null) }}>
-            <NavButton accent="rgba(184, 154, 94, 0.55)" onClick={() => setCurrentRoom('studio')} compact={isMobile}>
+          <nav className="bi-nav" aria-label="Stanze dello studio">
+            <NavButton accent="rgba(201, 163, 92, 0.55)" onClick={() => setCurrentRoom('studio')} compact={isMobile} icon={<IconDoor />}>
               Entra nello Studio
             </NavButton>
-            <NavButton accent="rgba(141, 133, 122, 0.55)" onClick={() => setCurrentRoom('gallery')} compact={isMobile}>
+            <NavButton accent="rgba(141, 133, 122, 0.55)" onClick={() => setCurrentRoom('gallery')} compact={isMobile} icon={<IconFrame />}>
               Entra nella Galleria
             </NavButton>
-          </div>
-          <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(12px, env(safe-area-inset-bottom))', width: '92vw', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center', fontSize: '0.54rem', letterSpacing: '0.1em', opacity: 0.55 } : null) }}>
+          </nav>
+          <p className="bi-hint">
             {isCoarse
               ? 'Tocca le porte per entrare · Tocca un quadro per ingrandirlo · Scorri col dito su/giù per zoom'
-              : 'Clicca sulle porte per entrare · Clicca un quadro per ingrandirlo e vederne i dettagli · Rotella per zoom'}
+              : 'Clicca sulle porte per entrare · Clicca un quadro per i dettagli · Rotella per zoom'}
           </p>
         </>
       )}
 
       {currentRoom !== 'corridor' && (
-        <p style={{ ...hintStyle, ...(isMobile ? { bottom: 'max(12px, env(safe-area-inset-bottom))', width: '92vw', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center', fontSize: '0.54rem', letterSpacing: '0.1em', opacity: 0.55 } : null) }}>
+        <p className="bi-hint">
           {currentRoom === 'gallery'
             ? (isCoarse
               ? 'Tocca un quadro per ingrandirlo · quelli con VIDEO si vedono sullo schermo centrale'
-              : 'Clicca un quadro per ingrandirlo · i quadri con il badge VIDEO si proiettano sullo schermo centrale · Trascina il salottino per spostarlo, Alt+trascina per ruotarlo · Rotella per zoom')
+              : 'Clicca un quadro per i dettagli · I badge VIDEO si proiettano sullo schermo · Trascina il salottino per spostarlo (Alt per ruotarlo) · Rotella per zoom')
             : (isCoarse
               ? 'Tocca un quadro per ingrandirlo · Scorri col dito su/giù per zoom'
-              : 'Clicca un quadro per ingrandirlo e vederne i dettagli · Rotella per zoom')}
+              : 'Clicca un quadro per i dettagli · Rotella per zoom')}
         </p>
       )}
 
       {/* Indicatore stanza */}
       <div
+        className="bi-room-tag"
         aria-label={currentRoom === 'studio' ? 'Studio, Sala 01' : currentRoom === 'gallery' ? 'Galleria, Sala 02' : 'Corridoio'}
-        style={{ ...roomTagStyle, ...(isMobile ? { left: '18px', top: '74px', bottom: 'auto' } : null) }}
+        style={isMobile ? { top: '70px', left: '16px', bottom: 'auto' } : undefined}
       >
-        <span style={roomDotStyle} />
+        <span className="bi-room-dot" aria-hidden="true" />
         {/* Su mobile solo il pallino: il testo occuperebbe spazio sulla scena */}
         {!isMobile && (currentRoom === 'studio' ? 'Studio · Sala 01' : currentRoom === 'gallery' ? 'Galleria · Sala 02' : 'Corridoio')}
       </div>
 
       {/* In ritratto stretto il campo orizzontale si stringe: suggerisci la rotazione */}
       {(isMobile || isCoarse) && aspect < 1 && (
-        <div style={rotateHintStyle}>⟳ Per favore, ruota il dispositivo</div>
+        <div className="bi-rotate-hint">⟳ Per favore, ruota il dispositivo</div>
       )}
 
       {/* Rotazione del salottino in Galleria: tieni premuto per ruotare a 360° */}
@@ -527,6 +543,7 @@ function Overlay() {
         <div style={{ ...sofaBoxStyle, bottom: isMobile ? '248px' : '118px' }}>
           <button
             type="button"
+            className="ui-btn bi-round-btn"
             aria-label="Ruota il salottino in senso antiorario"
             style={dollyButtonStyle}
             onPointerDown={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: 1 })); }}
@@ -539,6 +556,7 @@ function Overlay() {
           </button>
           <button
             type="button"
+            className="ui-btn bi-round-btn"
             aria-label="Ruota il salottino in senso orario"
             style={dollyButtonStyle}
             onPointerDown={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('bolly:sofa-rot', { detail: -1 })); }}
@@ -557,6 +575,7 @@ function Overlay() {
         <div style={dollyBoxStyle}>
           <button
             type="button"
+            className="ui-btn bi-round-btn"
             aria-label="Avvicinati alle porte"
             style={dollyButtonStyle}
             onPointerDown={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('bolly:dolly', { detail: 1 })); }}
@@ -569,6 +588,7 @@ function Overlay() {
           </button>
           <button
             type="button"
+            className="ui-btn bi-round-btn"
             aria-label="Allontanati"
             style={dollyButtonStyle}
             onPointerDown={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('bolly:dolly', { detail: -1 })); }}
@@ -584,20 +604,19 @@ function Overlay() {
 
       {video && (
         <div
-          className="ui-fade"
-          style={{ ...videoBackdropStyle, ...(isMobile ? { padding: '12px' } : null) }}
+          className="ui-fade bi-backdrop"
           role="dialog"
           aria-modal="true"
           aria-label={`Video: ${video.title}`}
           onClick={closeVideo}
         >
-          <div className="ui-rise" style={videoBoxStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={videoHeaderStyle}>
-              <h2 style={videoTitleStyle}>{video.title}</h2>
+          <div className="ui-rise bi-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="bi-modal-head">
+              <h2 className="bi-modal-title">{video.title}</h2>
               <button
                 ref={closeVideoRef}
                 type="button"
-                style={{ ...videoCloseStyle, ...(isMobile ? { width: '44px', height: '44px', fontSize: '22px' } : null) }}
+                className="bi-modal-close"
                 onClick={closeVideo}
                 aria-label="Chiudi video"
               >
@@ -612,10 +631,10 @@ function Overlay() {
               autoPlay
               playsInline
               preload="metadata"
-              style={videoStyle}
+              className="bi-modal-video"
               aria-label={video.description}
             />
-            <p style={videoDescStyle}>{video.description}</p>
+            <p className="bi-modal-desc">{video.description}</p>
           </div>
         </div>
       )}
@@ -624,20 +643,19 @@ function Overlay() {
           a piena risoluzione, per vedere i dettagli del tatuaggio */}
       {artwork && (
         <div
-          className="ui-fade"
-          style={{ ...videoBackdropStyle, ...(isMobile ? { padding: '12px' } : null) }}
+          className="ui-fade bi-backdrop"
           role="dialog"
           aria-modal="true"
           aria-label={`Dettaglio: ${artwork.title || 'quadro'}`}
           onClick={closeArtwork}
         >
-          <div className="ui-rise" style={artworkBoxStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={videoHeaderStyle}>
-              <h2 style={videoTitleStyle}>{artwork.title || 'Dettaglio'}</h2>
+          <div className="ui-rise bi-modal is-wide" onClick={(e) => e.stopPropagation()}>
+            <div className="bi-modal-head">
+              <h2 className="bi-modal-title">{artwork.title || 'Dettaglio'}</h2>
               <button
                 ref={closeArtworkRef}
                 type="button"
-                style={{ ...videoCloseStyle, ...(isMobile ? { width: '44px', height: '44px', fontSize: '22px' } : null) }}
+                className="bi-modal-close"
                 onClick={closeArtwork}
                 aria-label="Chiudi dettaglio"
               >
@@ -646,8 +664,8 @@ function Overlay() {
             </div>
             <div
               ref={artWrapRef}
+              className="bi-art-wrap"
               style={{
-                ...artworkWrapStyle,
                 cursor: artScale > 1 ? (artPanning ? 'grabbing' : 'grab') : 'zoom-in',
                 touchAction: artScale > 1 ? 'none' : 'auto',
               }}
@@ -663,15 +681,15 @@ function Overlay() {
                 ref={artImgRef}
                 src={artwork.src}
                 alt={artwork.description || artwork.title || 'Quadro ingrandito'}
+                className="bi-art-img"
                 style={{
-                  ...artworkImgStyle,
                   transform: `translate(${artPan.x}px, ${artPan.y}px) scale(${artScale})`,
                   transition: artPanning ? 'none' : 'transform 0.25s ease',
                 }}
                 draggable={false}
               />
             </div>
-            <div style={{ ...artworkHintStyle, ...(isMobile ? { flexWrap: 'wrap', rowGap: '8px', fontSize: '0.6rem' } : null) }}>
+            <div className="bi-art-hint">
               <span>
                 {artScale > 1
                   ? 'Trascina per scorrere i dettagli · Rotella per zoom · Clicca per ridurre'
@@ -679,7 +697,7 @@ function Overlay() {
               </span>
               <button
                 type="button"
-                style={artworkZoomToggleStyle}
+                className="bi-art-zoom"
                 onClick={() => {
                   if (artScale <= 1) setArtScale(2.5);
                   else { setArtScale(1); setArtPan({ x: 0, y: 0 }); }
@@ -689,11 +707,11 @@ function Overlay() {
                 {artScale > 1 ? '− Riduci' : '+ Ingrandisci'}
               </button>
             </div>
-            {artwork.description && <p style={videoDescStyle}>{artwork.description}</p>}
+            {artwork.description && <p className="bi-modal-desc">{artwork.description}</p>}
             {artwork.video && (
               <button
                 type="button"
-                style={artworkVideoButtonStyle}
+                className="bi-art-video-btn"
                 onClick={() => {
                   const detail = { src: artwork.video, poster: artwork.poster || artwork.src, title: artwork.title, description: artwork.description };
                   setArtwork(null);
@@ -714,13 +732,15 @@ function Overlay() {
 function LoadingOverlay() {
   const { active, progress } = useProgress();
   if (!active) return null;
+  const pct = Math.round(progress);
   return (
-    <div style={loadingStyle}>
-      <div style={loadingBrandStyle}>BOLLY INK</div>
-      <div style={loadingBarOuterStyle}>
-        <div style={{ ...loadingBarInnerStyle, width: `${progress}%` }} />
+    <div className="bi-loading" role="status" aria-live="polite" aria-label="Caricamento dello studio">
+      <img className="bi-loading-emblem" src="/brand-emblem.png" alt="" aria-hidden="true" />
+      <div className="bi-loading-brand">BOLLY INK</div>
+      <div className="bi-loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
+        <span style={{ width: `${pct}%` }} />
       </div>
-      <p style={loadingTextStyle}>{Math.round(progress)}%</p>
+      <p className="bi-loading-pct">{pct}%</p>
     </div>
   );
 }
@@ -768,205 +788,7 @@ function App() {
   );
 }
 
-// --- Design system dell'interfaccia ---
-const C = {
-  cream: '#f2ead9',
-  brass: '#c9a35c',
-  glass: 'rgba(12, 11, 10, 0.42)',
-  panel: 'linear-gradient(180deg, #17130f 0%, #0d0b09 100%)',
-  sans: "'Inter', system-ui, -apple-system, sans-serif",
-  serif: "'Cinzel Decorative', Georgia, serif",
-};
-
-const loadingStyle = {
-  position: 'absolute',
-  inset: 0,
-  zIndex: 20,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '18px',
-  background: 'radial-gradient(ellipse at 50% 42%, #14110d 0%, #0b0a09 70%)',
-  pointerEvents: 'none',
-};
-
-const loadingBrandStyle = {
-  color: C.cream,
-  fontFamily: C.serif,
-  fontSize: '1.05rem',
-  fontWeight: 400,
-  letterSpacing: '0.24em',
-};
-
-const loadingBarOuterStyle = {
-  width: 'min(300px, 70vw)',
-  height: '2px',
-  borderRadius: '999px',
-  background: 'rgba(201, 163, 92, 0.16)',
-  overflow: 'hidden',
-};
-
-const loadingBarInnerStyle = {
-  height: '100%',
-  borderRadius: '999px',
-  background: 'linear-gradient(90deg, #8a6a35, #e2c07f)',
-  transition: 'width 0.3s ease',
-};
-
-const loadingTextStyle = {
-  margin: 0,
-  color: 'rgba(242, 234, 217, 0.45)',
-  fontFamily: C.sans,
-  fontSize: '0.58rem',
-  letterSpacing: '0.3em',
-  fontVariantNumeric: 'tabular-nums',
-};
-
-const overlayStyle = {
-  position: 'absolute',
-  inset: 0,
-  pointerEvents: 'none',
-  color: C.cream,
-  fontFamily: C.sans,
-  background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,0.42) 100%)',
-};
-
-const headerStyle = {
-  position: 'absolute',
-  top: '28px',
-  left: '32px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '7px',
-};
-
-const brandStyle = {
-  margin: 0,
-  fontFamily: C.serif,
-  fontSize: '1.08rem',
-  fontWeight: 400,
-  letterSpacing: '0.12em',
-  lineHeight: 1.1,
-};
-
-const brandSubStyle = {
-  fontSize: '0.55rem',
-  letterSpacing: '0.3em',
-  textTransform: 'uppercase',
-  color: 'rgba(242, 234, 217, 0.5)',
-};
-
-const brandRuleStyle = {
-  display: 'block',
-  width: '46px',
-  height: '1px',
-  marginTop: '5px',
-  background: 'linear-gradient(90deg, #c9a35c, rgba(201, 163, 92, 0))',
-};
-
-const topRightStyle = {
-  position: 'absolute',
-  top: '28px',
-  right: '32px',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-end',
-  gap: '10px',
-  pointerEvents: 'none',
-};
-
-const backButtonStyle = {
-  pointerEvents: 'auto',
-  padding: '10px 18px',
-  borderRadius: '999px',
-  border: '1px solid rgba(242, 234, 217, 0.18)',
-  background: C.glass,
-  backdropFilter: 'blur(12px)',
-  WebkitBackdropFilter: 'blur(12px)',
-  color: C.cream,
-  fontFamily: C.sans,
-  fontSize: '0.6rem',
-  fontWeight: 500,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  cursor: 'pointer',
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.35)',
-};
-
-const hintStyle = {
-  position: 'absolute',
-  bottom: '24px',
-  left: '50%',
-  transform: 'translateX(-50%)',
-  margin: 0,
-  fontSize: '0.56rem',
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  color: 'rgba(242, 234, 217, 0.42)',
-  whiteSpace: 'nowrap',
-  textShadow: '0 1px 12px rgba(0, 0, 0, 0.8)',
-};
-
-const navRowStyle = {
-  position: 'absolute',
-  bottom: '60px',
-  left: '50%',
-  transform: 'translateX(-50%)',
-  display: 'flex',
-  gap: '10px',
-  pointerEvents: 'auto',
-};
-
-const navButtonStyle = {
-  padding: '12px 22px',
-  borderRadius: '999px',
-  border: '1px solid rgba(242, 234, 217, 0.16)',
-  background: 'linear-gradient(180deg, rgba(20, 17, 13, 0.62), rgba(10, 9, 8, 0.58))',
-  backdropFilter: 'blur(12px)',
-  WebkitBackdropFilter: 'blur(12px)',
-  color: C.cream,
-  fontFamily: C.sans,
-  fontSize: '0.6rem',
-  fontWeight: 500,
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  cursor: 'pointer',
-  pointerEvents: 'auto',
-  flexShrink: 0,
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.35)',
-};
-
-// Bottoni compatti da mobile: target touch comunque comodi (altezza ~44px)
-const compactButtonStyle = {
-  padding: '11px 14px',
-  fontSize: '0.54rem',
-  letterSpacing: '0.12em',
-  background: 'rgba(12, 11, 10, 0.3)',
-};
-
-// Pulsanti touch +/− per avanzare verso le porte / allontanarsi (mobile)
-const rotateHintStyle = {
-  position: 'absolute',
-  top: 'calc(72px + env(safe-area-inset-top))',
-  left: '50%',
-  transform: 'translateX(-50%)',
-  padding: '10px 18px',
-  borderRadius: '999px',
-  border: '1px solid rgba(201, 163, 92, 0.45)',
-  background: 'rgba(12, 11, 10, 0.62)',
-  backdropFilter: 'blur(10px)',
-  WebkitBackdropFilter: 'blur(10px)',
-  color: '#f2ead9',
-  fontFamily: "'Inter', system-ui, sans-serif",
-  fontSize: '0.68rem',
-  fontWeight: 600,
-  letterSpacing: '0.1em',
-  textAlign: 'center',
-  pointerEvents: 'none',
-  whiteSpace: 'nowrap',
-};
-
+// --- Stili dinamici dei controlli touch (zoom, rotazione salottino) ---
 const sofaBoxStyle = {
   position: 'absolute',
   right: '16px',
@@ -994,7 +816,7 @@ const dollyButtonStyle = {
   background: 'rgba(12, 11, 10, 0.55)',
   backdropFilter: 'blur(12px)',
   WebkitBackdropFilter: 'blur(12px)',
-  color: C.cream,
+  color: '#f2ead9',
   fontSize: '22px',
   lineHeight: 1,
   cursor: 'pointer',
@@ -1007,189 +829,5 @@ const dollyButtonStyle = {
   padding: 0,
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.35)',
 };
-
-const roomTagStyle = {
-  position: 'absolute',
-  left: '32px',
-  bottom: '24px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '8px 14px',
-  borderRadius: '999px',
-  border: '1px solid rgba(242, 234, 217, 0.14)',
-  background: 'rgba(10, 9, 8, 0.4)',
-  backdropFilter: 'blur(10px)',
-  WebkitBackdropFilter: 'blur(10px)',
-  fontSize: '0.55rem',
-  letterSpacing: '0.24em',
-  textTransform: 'uppercase',
-  color: 'rgba(242, 234, 217, 0.6)',
-};
-
-const roomDotStyle = {
-  width: '5px',
-  height: '5px',
-  borderRadius: '50%',
-  background: C.brass,
-  boxShadow: '0 0 8px rgba(201, 163, 92, 0.8)',
-};
-
-// Finestra video dei reel (dal click su una stampa VIDEO o sui pulsanti in galleria)
-const videoBackdropStyle = {
-  position: 'absolute',
-  inset: 0,
-  // Sopra gli Html di Drei (z-index scene enormi): altrimenti insegne e
-  // didascalie 3D restano a galleggiare sopra video/zoom aperti
-  zIndex: 99999999,
-  pointerEvents: 'auto',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '20px',
-  boxSizing: 'border-box',
-  background: 'radial-gradient(ellipse at 50% 38%, rgba(38, 31, 24, 0.72) 0%, rgba(6, 5, 4, 0.9) 72%)',
-  backdropFilter: 'blur(10px)',
-  WebkitBackdropFilter: 'blur(10px)',
-};
-
-const videoBoxStyle = {
-  width: 'min(92vw, 460px)',
-  maxHeight: '92dvh',
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
-  borderRadius: '10px',
-  border: '1px solid rgba(201, 163, 92, 0.18)',
-  background: C.panel,
-  padding: '20px 20px 18px',
-  boxSizing: 'border-box',
-  boxShadow: '0 40px 120px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04)',
-};
-
-const videoHeaderStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '14px',
-  marginBottom: '14px',
-  paddingBottom: '12px',
-  borderBottom: '1px solid rgba(242, 234, 217, 0.1)',
-};
-
-const videoTitleStyle = {
-  margin: 0,
-  color: C.cream,
-  fontFamily: C.serif,
-  fontSize: '0.9rem',
-  fontWeight: 400,
-  letterSpacing: '0.1em',
-  lineHeight: 1.35,
-  textTransform: 'uppercase',
-};
-
-const videoCloseStyle = {
-  flex: '0 0 auto',
-  width: '34px',
-  height: '34px',
-  borderRadius: '50%',
-  border: '1px solid rgba(201, 163, 92, 0.35)',
-  background: 'transparent',
-  color: 'rgba(242, 234, 217, 0.7)',
-  fontSize: '18px',
-  lineHeight: 1,
-  cursor: 'pointer',
-};
-
-const videoStyle = {
-  display: 'block',
-  width: '100%',
-  maxHeight: '66dvh',
-  background: '#000',
-  borderRadius: '4px',
-};
-
-const videoDescStyle = {
-  margin: '12px 0 0',
-  color: 'rgba(242, 234, 217, 0.68)',
-  fontFamily: C.sans,
-  fontSize: '0.78rem',
-  lineHeight: 1.6,
-};
-
-// Zoom dettaglio quadro: box largo, immagine intera con pan e zoom
-const artworkBoxStyle = {
-  width: 'min(94vw, 980px)',
-  maxHeight: '94dvh',
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
-  borderRadius: '10px',
-  border: '1px solid rgba(201, 163, 92, 0.18)',
-  background: C.panel,
-  padding: '20px 20px 18px',
-  boxSizing: 'border-box',
-  boxShadow: '0 40px 120px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04)',
-};
-
-const artworkWrapStyle = {
-  overflow: 'hidden',
-  background: '#080706',
-  borderRadius: '4px',
-  border: '1px solid rgba(242, 234, 217, 0.08)',
-};
-
-const artworkImgStyle = {
-  display: 'block',
-  width: '100%',
-  height: 'auto',
-  maxHeight: '70dvh',
-  objectFit: 'contain',
-  background: '#080706',
-  userSelect: 'none',
-  WebkitUserSelect: 'none',
-};
-
-const artworkHintStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '12px',
-  marginTop: '10px',
-  paddingTop: '10px',
-  borderTop: '1px solid rgba(242, 234, 217, 0.1)',
-  color: 'rgba(242, 234, 217, 0.45)',
-  fontFamily: C.sans,
-  fontSize: '0.62rem',
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-};
-
-const artworkZoomToggleStyle = {
-  flex: '0 0 auto',
-  padding: '7px 14px',
-  borderRadius: '999px',
-  border: '1px solid rgba(201, 163, 92, 0.4)',
-  background: 'rgba(201, 163, 92, 0.08)',
-  color: C.cream,
-  fontFamily: C.sans,
-  fontSize: '0.6rem',
-  letterSpacing: '0.14em',
-  textTransform: 'uppercase',
-  cursor: 'pointer',
-};
-
-const artworkVideoButtonStyle = {
-  marginTop: '14px',
-  padding: '12px 22px',
-  borderRadius: '999px',
-  border: '1px solid rgba(201, 163, 92, 0.5)',
-  background: 'linear-gradient(180deg, rgba(201, 163, 92, 0.18), rgba(201, 163, 92, 0.08))',
-  color: C.cream,
-  fontFamily: C.sans,
-  fontSize: '0.64rem',
-  letterSpacing: '0.2em',
-  textTransform: 'uppercase',
-  cursor: 'pointer',
-};
-
 
 export default App;
