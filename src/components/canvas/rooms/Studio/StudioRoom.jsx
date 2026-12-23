@@ -1,5 +1,4 @@
 import React, { useMemo, useRef } from 'react';
-const mouthRef = useRef();
 import { useFrame } from '@react-three/fiber';
 import { useTexture, RoundedBox, Billboard, Html } from '@react-three/drei';
 import * as THREE from 'three';
