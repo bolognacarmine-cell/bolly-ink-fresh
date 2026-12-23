@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+const mouthRef = useRef();
 import { useFrame } from '@react-three/fiber';
 import { useTexture, RoundedBox, Billboard, Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -211,7 +212,7 @@ const CoffeeSteam = ({ position = [0, 0, 0] }) => {
         mouth.visible = open > 0.1
     }
 
-return (
+    return (
         <group ref={groupRef} position={position}>
             {STEAM_PARTICLES.map((_, i) => (
                 <sprite key={`steam${i}`} scale={[0.06, 0.09, 1]}>
@@ -393,7 +394,6 @@ const TROLLEY_CABLE_GEO = new THREE.TubeGeometry(
 const INK_COLORS = ['#15151a', '#7a1f2c', '#2f5d7c', '#3e5c4b', '#c9a35c', '#5f3b6b'];
 
 const StudioRoom = () => {
-    const mouthRef = useRef();
     // Quadri in cornice sulla parete di fondo (STUDIO_ART qui sopra)
     const flashTex = useTexture(STUDIO_ART.map((a) => a.src));
     flashTex.forEach((t) => { if (t) t.colorSpace = THREE.SRGBColorSpace; });
