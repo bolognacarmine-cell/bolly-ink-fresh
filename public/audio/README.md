@@ -1,15 +1,23 @@
-# Musica di sottofondo
+# Audio del sito
 
-Brano attualmente usato:
+## Voce guida di Christian (`voce/`)
 
-- `barber-adagio.mp3` (Adagio di Barber, diretto da Andrzej Kucybała)
+La musica di sottofondo è stata sostituita dalla voce guida di Christian:
+una voce maschile italiana (it-IT-DiegoNeural) che accoglie il visitatore e
+lo accompagna nelle stanze.
 
-Il pulsante "Musica" (in alto a destra) lo riproduce in loop.
+File:
 
-Per cambiarlo, sostituisci il file o aggiungine uno con nome
-`musica.mp3`, `musica.m4a`, `musica.ogg` o `musica.wav`.
+- `voce/benvenuto.mp3` — saluto e benvenuto nel mondo Bolly Ink (parte all'ingresso)
+- `voce/studio.mp3` — presentazione dello Studio
+- `voce/galleria.mp3` — presentazione della Galleria
+- `voce/corridoio.mp3` — ritorno nel Corridoio e invito a scegliere la porta
 
-Se nessun file è presente, il sito usa la musica jazz originale
-generata in Web Audio.
+Per rigenerarli (testi in `scripts/generate_voice.py`):
 
-Attenzione: usa solo musica di cui hai i diritti per la pubblicazione.
+```bash
+uvx --from edge-tts python scripts/generate_voice.py
+```
+
+I sottotitoli mostrati nel sito sono definiti in `src/context/VoiceContext.jsx`
+e devono corrispondere ai testi delle battute.

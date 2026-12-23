@@ -5,7 +5,8 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { SceneProvider, useScene } from './context/SceneContext';
 import { PerformanceMonitor, usePerformance } from './context/PerformanceContext';
-import MusicToggle from './components/MusicToggle';
+import { VoiceProvider } from './context/VoiceContext';
+import { VoiceChip, VoiceBubble } from './components/VoiceGuide';
 import { CorridorRoom } from './components/canvas/rooms/Corridor/CorridorRoom';
 import { StudioRoom } from './components/canvas/rooms/Studio/StudioRoom';
 import { GalleryRoom } from './components/canvas/rooms/Gallery/GalleryRoom';
@@ -479,7 +480,7 @@ function Overlay() {
       </header>
 
       <div className="bi-top-right">
-        <MusicToggle />
+        <VoiceChip />
         {currentRoom !== 'corridor' && (
           <button
             type="button"
@@ -491,6 +492,8 @@ function Overlay() {
           </button>
         )}
       </div>
+
+      <VoiceBubble />
 
       {currentRoom === 'corridor' && (
         <>
@@ -749,8 +752,9 @@ function App() {
   const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   return (
     <SceneProvider>
-      <PerformanceMonitor>
-        <div className="app-shell" style={{ position: 'relative', width: '100%' }} onContextMenu={(e) => e.preventDefault()}>
+      <VoiceProvider>
+        <PerformanceMonitor>
+          <div className="app-shell" style={{ position: 'relative', width: '100%' }} onContextMenu={(e) => e.preventDefault()}>
           <Canvas
             gl={{ antialias: true, powerPreference: 'high-performance' }}
             dpr={[1, 2]}
@@ -783,7 +787,8 @@ function App() {
           <Overlay />
           <LoadingOverlay />
         </div>
-      </PerformanceMonitor>
+        </PerformanceMonitor>
+      </VoiceProvider>
     </SceneProvider>
   );
 }

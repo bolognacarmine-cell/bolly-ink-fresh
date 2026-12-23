@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useTexture, Billboard, Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useScene } from '../../../../context/SceneContext';
+import { useVoice } from '../../../../context/VoiceContext';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
 import { BookingPhone, BookingHint } from '../../props/BookingPhone';
 import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
@@ -66,6 +67,51 @@ const LEFT_SKETCH_DETAILS = [
  * - Macchina per tatuaggi, boccette d'inchiostro, lampade a sospensione
  * - Due porte: STUDIO (sinistra) e GALLERY (destra)
  */
+// Bocca disegnata su canvas: overlay sovrapposto al volto di Christian e
+// animato in base al livello della voce (aperta/chiusa mentre parla).
+const createMouthTexture = () => {
+    const W = 256;
+    const H = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Labbra esterne
+    ctx.beginPath();
+    ctx.ellipse(128, 64, 92, 44, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#4a2b25';
+    ctx.fill();
+
+    // Interno della bocca
+    ctx.beginPath();
+    ctx.ellipse(128, 67, 76, 33, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#1b0e0c';
+    ctx.fill();
+
+    // Denti superiori e lingua, ritagliati dentro l'apertura
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(128, 67, 76, 33, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#f2e8dc';
+    ctx.beginPath();
+    ctx.ellipse(128, 40, 58, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(60, 30, 24, 0.25)';
+    ctx.fillRect(126, 30, 3, 26);
+    ctx.fillStyle = '#9a4b46';
+    ctx.beginPath();
+    ctx.ellipse(128, 104, 44, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+};
+
 const CorridorRoom = () => {
     const { setCurrentRoom } = useScene();
     const [christianBodyTex, christianForearmTex] = useTexture([
@@ -103,8 +149,11 @@ const CorridorRoom = () => {
     const plaqueGalleryTex = useMemo(() => createDoorPlaqueTexture('Sala 02', 'Galleria'), []);
     // Parquet delicato in quercia chiara per il pavimento del corridoio
     const parquetTex = useMemo(() => createParquetTexture(), []);
+    const { levelRef, speakingRef } = useVoice() || {};
     const greetingRef = useRef();
     const forearmRef = useRef();
+    const mouthRef = useRef();
+    const mouthTex = useMemo(() => createMouthTexture(), []);
     const [lampsOn, setLampsOn] = useState([true, true, true]);
     // In ritratto (mobile) il marchio si ingrandisce e si alza un po': con campo
     // verticale ampio rischia di sparire dietro la testa di Christian.
@@ -119,9 +168,32 @@ const CorridorRoom = () => {
 
     useFrame((state) => {
         const t = state.clock.elapsedTime;
+        const speaking = !!speakingRef?.current;
+        const level = levelRef?.current || 0;
+
         if (forearmRef.current) {
-            // saluto: avambraccio e mano oscillano dal perno a metà avambraccio
-            forearmRef.current.rotation.z = Math.sin(t * 2.4) * 0.08;
+            // saluto: avambraccio e mano oscillano dal perno a metà avambraccio;
+            // mentre parla il gesto è un po' più ampio
+            const speed = speaking ? 3.1 : 2.4;
+            const amp = speaking ? 0.11 : 0.08;
+            forearmRef.current.rotation.z = Math.sin(t * speed) * amp;
+        }
+
+        if (mouthRef.current) {
+            // Apertura della bocca pilotata dal livello della voce
+            const target = speaking
+                ? Math.max(0.2, Math.min(1.15, 0.18 + level * 1.3))
+                : 0.001;
+            const current = mouthRef.current.scale.y;
+            const next = THREE.MathUtils.lerp(current, target, speaking ? 0.5 : 0.3);
+            mouthRef.current.scale.set(0.92 + level * 0.1, next, 1);
+            mouthRef.current.visible = next > 0.03;
+        }
+
+        if (greetingRef.current) {
+            // Leggero cenno del corpo mentre parla
+            const bob = speaking ? Math.sin(t * 6.2) * 0.012 * (0.4 + level) : 0;
+            greetingRef.current.position.y = 0.4 + bob;
         }
     });
 
@@ -250,6 +322,21 @@ const CorridorRoom = () => {
                 <mesh>
                     <planeGeometry args={[2.0, 3.55]} />
                     <meshBasicMaterial map={christianBodyTex} transparent toneMapped={false} />
+                </mesh>
+                {/* Bocca animata: posizionata sul volto nella texture del corpo */}
+                <mesh
+                    ref={mouthRef}
+                    position={[-0.0253, 1.16, 0.012]}
+                    scale={[1, 0.001, 1]}
+                    visible={false}
+                >
+                    <planeGeometry args={[0.14, 0.07]} />
+                    <meshBasicMaterial
+                        map={mouthTex}
+                        transparent
+                        depthWrite={false}
+                        toneMapped={false}
+                    />
                 </mesh>
             </Billboard>
 
