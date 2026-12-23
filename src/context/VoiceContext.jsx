@@ -33,6 +33,10 @@ export const VOICE_LINES = {
         src: '/audio/voce/contatto.mp3',
         text: 'Ah, ti ricordo che per contattarmi puoi usare il cellulare e il pc sulle scrivanie.',
     },
+    bonus: {
+        src: '/audio/voce/bonus.mp3',
+        text: 'Oh quasi dimenticavo, ricordati di prenotare utilizzando il cellulare e il pc sulle scrivanie.',
+    },
 };
 
 // Stanze della scena -> battuta corrispondente
@@ -65,6 +69,7 @@ export const VoiceProvider = ({ children }) => {
     const levelRef = useRef(0);
     const roomRef = useRef(currentRoom);
     const prevRoomRef = useRef(currentRoom);
+const bonusDoneRef = useRef(false);
     const lineKeyRef = useRef(null);
     const needsGestureRef = useRef(false);
     const hideTimerRef = useRef(null);
@@ -284,7 +289,14 @@ export const VoiceProvider = ({ children }) => {
             welcomeDoneRef.current = true;
             if (lineKeyRef.current) return;
             const room = roomRef.current;
-            playLineRef.current?.(room === 'corridor' ? 'benvenuto' : lineKeyForRoom(room));
+            
+
+    // Dopo la visita, Christian ricorda di prenotare
+    if (currentRoom === 'corridor' && !bonusDoneRef.current) {
+        playLineRef.current?.('bonus');
+        bonusDoneRef.current = true;
+    }
+playLineRef.current?.(room === 'corridor' ? 'benvenuto' : lineKeyForRoom(room));
         }, 550);
         return () => window.clearTimeout(timer);
     }, [ready]);
