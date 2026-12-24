@@ -47,7 +47,7 @@ export const VoiceBubble = () => {
             aria-live="polite"
         >
             <span className="bi-voice-avatar" aria-hidden="true">
-                <img src="/brand-emblem.png" alt="" />
+                <img src="/brand-emblem.webp" alt="" />
             </span>
             <div className="bi-voice-body">
                 <span className="bi-voice-name">

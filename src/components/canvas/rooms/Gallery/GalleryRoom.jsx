@@ -3,6 +3,7 @@ import { useTexture, Html, RoundedBox } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from '../../../../config/texturePreloadList';
+import { useMotion } from '../../../../context/MotionContext';
 
 /**
  * GalleryRoom — Galleria dei tatuaggi di Christian (stile museo elegante)
@@ -21,15 +22,15 @@ import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from '../../../../config/texturePr
 // Le anteprime verticali (poster dei video) hanno cornici dedicate al loro
 // formato, così l'immagine si vede per intero senza ritagli.
 const GALLERY_FRAMES = [
-    { src: '/portfolio/videos/posters/ig01-tigre.jpg', projId: 'ig01', x: -3.9, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
-    { src: '/portfolio/videos/posters/ig02-leoni.jpg', projId: 'ig02', x: -1.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
-    { src: '/portfolio/ig03-oni-vertical.jpg', projId: 'ig03', x: 1.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
-    { src: '/portfolio/videos/posters/ig06-volto-bendato.jpg', projId: 'ig06', x: 3.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63], captionLabel: 'PRIMA', detailTitle: 'VOLTO BENDATO — PRIMA', desc: 'Prima: lo stencil viola trasferito sulla pelle, il disegno viene posizionato sul braccio prima di iniziare il tatuaggio.' },
-    { src: '/portfolio/ig06-volto-dopo-vertical.jpg', projId: 'ig06', x: 4.45, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63], captionLabel: 'DOPO', detailTitle: 'VOLTO BENDATO — DOPO', desc: 'Dopo: il tatuaggio finito in black & grey realistico, volto di donna con benda sugli occhi. Il video mostra la sessione completa.' },
-    { src: '/portfolio/ig07-figure-vertical.jpg', projId: 'ig07', x: -2.6, y: 0.33, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
-    { src: '/portfolio/videos/posters/ig08-koi.jpg', projId: 'ig08', x: 0, y: 0.33, frame: [1.46, 1.87], mat: [1.34, 1.75], img: [1.22, 1.63] },
-    { src: '/portfolio/tiktok-cybersigilism-prima-v.jpg', tiktokId: 'tt02', title: 'CYBERSIGILISM', captionLabel: 'PRIMA', detailTitle: 'CYBERSIGILISM — PRIMA', desc: 'Prima: il disegno cybersigil viene steso sul braccio con la penna, linee organiche e agguagliate che seguono il muscolo.', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.jpg' },
-    { src: '/portfolio/tiktok-cybersigilism-dopo-v.jpg', tiktokId: 'tt02', title: 'CYBERSIGILISM', captionLabel: 'DOPO', detailTitle: 'CYBERSIGILISM — DOPO', desc: 'Dopo: le linee tattoo sul braccio e il lavoro sottostante, eseguito da Christian. Video TikTok @__bolly_ink.', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.jpg' },
+    { src: '/portfolio/videos/posters/ig01-tigre.webp', projId: 'ig01', x: -3.9, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/videos/posters/ig02-leoni.webp', projId: 'ig02', x: -1.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/ig03-oni-vertical.webp', projId: 'ig03', x: 1.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/videos/posters/ig06-volto-bendato.webp', projId: 'ig06', x: 3.3, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63], captionLabel: 'PRIMA', detailTitle: 'VOLTO BENDATO — PRIMA', desc: 'Prima: lo stencil viola trasferito sulla pelle, il disegno viene posizionato sul braccio prima di iniziare il tatuaggio.' },
+    { src: '/portfolio/ig06-volto-dopo-vertical.webp', projId: 'ig06', x: 4.45, y: 2.35, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63], captionLabel: 'DOPO', detailTitle: 'VOLTO BENDATO — DOPO', desc: 'Dopo: il tatuaggio finito in black & grey realistico, volto di donna con benda sugli occhi. Il video mostra la sessione completa.' },
+    { src: '/portfolio/ig07-figure-vertical.webp', projId: 'ig07', x: -2.6, y: 0.33, frame: [1.16, 1.9], mat: [1.04, 1.78], img: [0.917, 1.63] },
+    { src: '/portfolio/videos/posters/ig08-koi.webp', projId: 'ig08', x: 0, y: 0.33, frame: [1.46, 1.87], mat: [1.34, 1.75], img: [1.22, 1.63] },
+    { src: '/portfolio/tiktok-cybersigilism-prima-v.webp', tiktokId: 'tt02', title: 'CYBERSIGILISM', captionLabel: 'PRIMA', detailTitle: 'CYBERSIGILISM — PRIMA', desc: 'Prima: il disegno cybersigil viene steso sul braccio con la penna, linee organiche e agguagliate che seguono il muscolo.', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.webp' },
+    { src: '/portfolio/tiktok-cybersigilism-dopo-v.webp', tiktokId: 'tt02', title: 'CYBERSIGILISM', captionLabel: 'DOPO', detailTitle: 'CYBERSIGILISM — DOPO', desc: 'Dopo: le linee tattoo sul braccio e il lavoro sottostante, eseguito da Christian. Video TikTok @__bolly_ink.', video: '/portfolio/videos/tiktok-cybersigilism.mp4', poster: '/portfolio/videos/posters/tiktok-cybersigilism.webp' },
     { src: '/portfolio/tattoo/item-10poster.jpg.webp', title: 'KOI E ONDE', desc: 'Koi e fiori sulla gamba: primo step del contorno, ripreso in video.', video: '/portfolio/tattoo/item-10.mp4', poster: '/portfolio/tattoo/item-10poster.jpg.webp' },
 ];
 
@@ -37,22 +38,22 @@ const GALLERY_FRAMES = [
 // sinistra 3x3, destra 3x2 — misma cornice piccola e immagine intera.
 const sf = (src, wall, z, y, extra) => ({ src, wall, z, y, ...extra });
 const SIDE_FRAMES = [
-    sf('/portfolio/tattoo/item-02.jpg', 'left', -4.6, 2.6, { title: 'SERPENTE', desc: 'Piccolo tatuaggio sul braccio: serpente avvolto tra foglie e raggi di sole.' }),
-    sf('/portfolio/tattoo/item-03-poster.jpg', 'left', -2.2, 2.6, { title: 'SPADA', desc: "Sessione in video: spada e angeli sull'avambraccio, pulizia a fine lavoro.", video: '/portfolio/tattoo/item-03.mp4', poster: '/portfolio/tattoo/item-03-poster.jpg' }),
-    sf('/portfolio/tattoo/item-04-cover.jpg', 'left', 0.2, 2.6, { title: 'NOMI', desc: 'Scritta in corsivo con i nomi Luca, Roberto e Manuel, video della sessione.', video: '/portfolio/tattoo/item-04.mp4', poster: '/portfolio/tattoo/item-04-poster.jpg' }),
-    sf('/portfolio/tattoo/item-06.jpg', 'left', -4.6, 1.35, { title: 'NOTHING ELSE MATTERS', desc: "Scritta in corsivo sul braccio: Nothing else matters." }),
-    sf('/portfolio/tattoo/item-08-poster.jpg', 'left', -2.2, 1.35, { title: 'CORONA', desc: 'Corona sul braccio, video a fine sessione.', video: '/portfolio/tattoo/item-08.mp4', poster: '/portfolio/tattoo/item-08-poster.jpg' }),
-    sf('/portfolio/tattoo/item-09.jpg', 'left', 0.2, 1.35, { title: 'KOI — PRIMA SESSIONE', desc: 'Koi sulla gamba, prima sessione di contorno completata: first step 1/2.' }),
-    sf('/portfolio/tattoo/item-11.jpg', 'left', -4.6, 0.1, { title: 'GUERRIERO', desc: 'Ritratto realistico in bianco e nero sul braccio: guerriero con elmo cornuto.' }),
-    sf('/portfolio/tattoo/item-12.jpg', 'left', -2.2, 0.1, { title: 'TEMPIO', desc: 'Tempio greco in blackwork sul polpaccio, con scalinata tra le rocce.' }),
-    sf('/portfolio/tattoo/item-13.jpg', 'left', 0.2, 0.1, { title: 'MANO', desc: 'Piccoli tatuaggi sulla mano: calligrafia, fulmine sul pollice e angioletto sul polso.' }),
-    sf('/portfolio/tattoo/item-14-cover.jpg', 'right', -4.6, 2.6, { title: 'KOI FINITA', desc: 'La koi sulla gamba completata, video a fine lavoro.', video: '/portfolio/tattoo/item-14.mp4', poster: '/portfolio/tattoo/item-14-poster.jpg' }),
-    sf('/portfolio/tattoo/item-15.jpg', 'right', -2.2, 2.6, { title: 'KATANA E GATTO', desc: 'Katana giapponese sullo stinco e sagoma nera di gatto sulla caviglia, due lavori in una foto.' }),
-    sf('/portfolio/tattoo/item-16-poster.jpg', 'right', 0.2, 2.6, { title: 'TIGRE E DRAGO', desc: 'Sessione video: tigre e drago sulla gamba durante la pulizia a fine lavoro.', video: '/portfolio/tattoo/item-16.mp4', poster: '/portfolio/tattoo/item-16-poster.jpg' }),
-    sf('/portfolio/tattoo/item-17-poster.jpg', 'right', -4.6, 1.35, { title: 'ARTE X ANIMA', desc: 'Sole alato con occhio sul petto, scritta Arte x Anima sopra. Video della sessione.', video: '/portfolio/tattoo/item-17.mp4', poster: '/portfolio/tattoo/item-17-poster.jpg' }),
-    sf('/portfolio/tattoo/item-18-cover.jpg', 'right', -2.2, 1.35, { title: 'TIGRE — PRIMA SESSIONE', desc: 'Tigre giapponese sulla gamba, prima sessione completata in video.', video: '/portfolio/tattoo/item-18.mp4', poster: '/portfolio/tattoo/item-18-poster.jpg' }),
-    sf('/portfolio/tattoo/item-20-cover.jpg', 'right', -4.6, 0.1, { title: 'SHIELD NERO', desc: 'Blackwork a forma di scudo sul braccio, work in progress in video.', video: '/portfolio/tattoo/item-20.mp4', poster: '/portfolio/tattoo/item-20-poster.jpg' }),
-    sf('/portfolio/tattoo/item-21-cover.jpg', 'right', -2.2, 0.1, { title: 'VOLTO BENDATO FINITO', desc: 'Volto bendato finito sul braccio, video a sessione avanzata.', video: '/portfolio/tattoo/item-21.mp4', poster: '/portfolio/tattoo/item-21-poster.jpg' }),
+    sf('/portfolio/tattoo/item-02.webp', 'left', -4.6, 2.6, { title: 'SERPENTE', desc: 'Piccolo tatuaggio sul braccio: serpente avvolto tra foglie e raggi di sole.' }),
+    sf('/portfolio/tattoo/item-03-poster.webp', 'left', -2.2, 2.6, { title: 'SPADA', desc: "Sessione in video: spada e angeli sull'avambraccio, pulizia a fine lavoro.", video: '/portfolio/tattoo/item-03.mp4', poster: '/portfolio/tattoo/item-03-poster.webp' }),
+    sf('/portfolio/tattoo/item-04-cover.jpg', 'left', 0.2, 2.6, { title: 'NOMI', desc: 'Scritta in corsivo con i nomi Luca, Roberto e Manuel, video della sessione.', video: '/portfolio/tattoo/item-04.mp4', poster: '/portfolio/tattoo/item-04-poster.webp' }),
+    sf('/portfolio/tattoo/item-06.webp', 'left', -4.6, 1.35, { title: 'NOTHING ELSE MATTERS', desc: "Scritta in corsivo sul braccio: Nothing else matters." }),
+    sf('/portfolio/tattoo/item-08-poster.webp', 'left', -2.2, 1.35, { title: 'CORONA', desc: 'Corona sul braccio, video a fine sessione.', video: '/portfolio/tattoo/item-08.mp4', poster: '/portfolio/tattoo/item-08-poster.webp' }),
+    sf('/portfolio/tattoo/item-09.webp', 'left', 0.2, 1.35, { title: 'KOI — PRIMA SESSIONE', desc: 'Koi sulla gamba, prima sessione di contorno completata: first step 1/2.' }),
+    sf('/portfolio/tattoo/item-11.webp', 'left', -4.6, 0.1, { title: 'GUERRIERO', desc: 'Ritratto realistico in bianco e nero sul braccio: guerriero con elmo cornuto.' }),
+    sf('/portfolio/tattoo/item-12.webp', 'left', -2.2, 0.1, { title: 'TEMPIO', desc: 'Tempio greco in blackwork sul polpaccio, con scalinata tra le rocce.' }),
+    sf('/portfolio/tattoo/item-13.webp', 'left', 0.2, 0.1, { title: 'MANO', desc: 'Piccoli tatuaggi sulla mano: calligrafia, fulmine sul pollice e angioletto sul polso.' }),
+    sf('/portfolio/tattoo/item-14-cover.webp', 'right', -4.6, 2.6, { title: 'KOI FINITA', desc: 'La koi sulla gamba completata, video a fine lavoro.', video: '/portfolio/tattoo/item-14.mp4', poster: '/portfolio/tattoo/item-14-poster.webp' }),
+    sf('/portfolio/tattoo/item-15.webp', 'right', -2.2, 2.6, { title: 'KATANA E GATTO', desc: 'Katana giapponese sullo stinco e sagoma nera di gatto sulla caviglia, due lavori in una foto.' }),
+    sf('/portfolio/tattoo/item-16-poster.webp', 'right', 0.2, 2.6, { title: 'TIGRE E DRAGO', desc: 'Sessione video: tigre e drago sulla gamba durante la pulizia a fine lavoro.', video: '/portfolio/tattoo/item-16.mp4', poster: '/portfolio/tattoo/item-16-poster.webp' }),
+    sf('/portfolio/tattoo/item-17-poster.webp', 'right', -4.6, 1.35, { title: 'ARTE X ANIMA', desc: 'Sole alato con occhio sul petto, scritta Arte x Anima sopra. Video della sessione.', video: '/portfolio/tattoo/item-17.mp4', poster: '/portfolio/tattoo/item-17-poster.webp' }),
+    sf('/portfolio/tattoo/item-18-cover.jpg', 'right', -2.2, 1.35, { title: 'TIGRE — PRIMA SESSIONE', desc: 'Tigre giapponese sulla gamba, prima sessione completata in video.', video: '/portfolio/tattoo/item-18.mp4', poster: '/portfolio/tattoo/item-18-poster.webp' }),
+    sf('/portfolio/tattoo/item-20-cover.webp', 'right', -4.6, 0.1, { title: 'SHIELD NERO', desc: 'Blackwork a forma di scudo sul braccio, work in progress in video.', video: '/portfolio/tattoo/item-20.mp4', poster: '/portfolio/tattoo/item-20-poster.webp' }),
+    sf('/portfolio/tattoo/item-21-cover.webp', 'right', -2.2, 0.1, { title: 'VOLTO BENDATO FINITO', desc: 'Volto bendato finito sul braccio, video a sessione avanzata.', video: '/portfolio/tattoo/item-21.mp4', poster: '/portfolio/tattoo/item-21-poster.webp' }),
 ];
 // Tutte le immagini (compreso il prima/dopo) su un'unica parete,
 // in griglia salon: 7 + 7 + 7 + 6 = 27 cornici verticali intere.
@@ -93,10 +94,10 @@ const WALL_FRAMES = (() => {
 
 // Quadri TikTok in alto alla parete (i loro video erano solo nei pulsanti in basso)
 const TT_FRAMES = [
-    { id: 'tt01', src: '/portfolio/tiktok-session-realism.jpg', x: -2.25 },
-    { id: 'tt03', src: '/portfolio/tiktok-seduta-giapponese.jpg', x: -0.75 },
-    { id: 'tt04', src: '/portfolio/tiktok-dimmi-cosa-vedi.jpg', x: 0.75 },
-    { id: 'tt05', src: '/portfolio/tiktok-il-lamento.jpg', x: 2.25 },
+    { id: 'tt01', src: '/portfolio/tiktok-session-realism.webp', x: -2.25 },
+    { id: 'tt03', src: '/portfolio/tiktok-seduta-giapponese.webp', x: -0.75 },
+    { id: 'tt04', src: '/portfolio/tiktok-dimmi-cosa-vedi.webp', x: 0.75 },
+    { id: 'tt05', src: '/portfolio/tiktok-il-lamento.webp', x: 2.25 },
 ];
 
 const FRAME_W = 2.25;
@@ -257,9 +258,14 @@ const makeWeaveTexture = () => {
  */
 const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = false, rotationY = 0, pos, frameW = FRAME_W, frameH = FRAME_H, matW = MAT_W, matH = MAT_H, imgW = IMG_W, imgH = IMG_H, badgeTex = null, videoTagTex = null }) => {
     const badgeRef = useRef(null);
+    const { reduced } = useMotion();
     // Badge VIDEO pulsante: si nota subito quali quadri diventano video
     useFrame(({ clock }) => {
         if (badgeRef.current && live) {
+            if (reduced) {
+                badgeRef.current.scale.set(1, 1, 1);
+                return;
+            }
             const s = 1 + Math.sin(clock.elapsedTime * 3 + x * 1.7 + y * 2.3) * 0.14;
             badgeRef.current.scale.set(s, s, 1);
         }
@@ -403,16 +409,16 @@ const makeTitlePlateTexture = (title, accent = '#a63a2e') => {
 };
 
 const HL_VIDEO_INFO = {
-    hl03: { title: 'SPADA', description: "Sessione in video: spada e angeli sull'avambraccio, pulizia a fine lavoro.", video: '/portfolio/tattoo/item-03.mp4', poster: '/portfolio/tattoo/item-03-poster.jpg' },
-    hl04: { title: 'NOMI', description: 'Scritta in corsivo con i nomi Luca, Roberto e Manuel, video della sessione.', video: '/portfolio/tattoo/item-04.mp4', poster: '/portfolio/tattoo/item-04-poster.jpg' },
-    hl08: { title: 'CORONA', description: 'Corona sul braccio, video a fine sessione.', video: '/portfolio/tattoo/item-08.mp4', poster: '/portfolio/tattoo/item-08-poster.jpg' },
-    hl14: { title: 'KOI FINITA', description: 'La koi sulla gamba completata, video a fine lavoro.', video: '/portfolio/tattoo/item-14.mp4', poster: '/portfolio/tattoo/item-14-poster.jpg' },
-    hl16: { title: 'TIGRE E DRAGO', description: 'Sessione video: tigre e drago sulla gamba durante la pulizia a fine lavoro.', video: '/portfolio/tattoo/item-16.mp4', poster: '/portfolio/tattoo/item-16-poster.jpg' },
-    hl17: { title: 'ARTE X ANIMA', description: 'Sole alato con occhio sul petto, scritta Arte x Anima sopra. Video della sessione.', video: '/portfolio/tattoo/item-17.mp4', poster: '/portfolio/tattoo/item-17-poster.jpg' },
-    hl18: { title: 'TIGRE — PRIMA SESSIONE', description: 'Tigre giapponese sulla gamba, prima sessione completata in video.', video: '/portfolio/tattoo/item-18.mp4', poster: '/portfolio/tattoo/item-18-poster.jpg' },
-    hl19: { title: 'CYBERSIGIL BRACCIO', description: 'Linee cybersigil sul braccio, video del lavoro in corso.', video: '/portfolio/tattoo/item-19.mp4', poster: '/portfolio/tattoo/item-19-poster.jpg' },
-    hl20: { title: 'SHIELD NERO', description: 'Blackwork a forma di scudo sul braccio, work in progress in video.', video: '/portfolio/tattoo/item-20.mp4', poster: '/portfolio/tattoo/item-20-poster.jpg' },
-    hl21: { title: 'VOLTO BENDATO FINITO', description: 'Volto bendato finito sul braccio, video a sessione avanzata.', video: '/portfolio/tattoo/item-21.mp4', poster: '/portfolio/tattoo/item-21-poster.jpg' },
+    hl03: { title: 'SPADA', description: "Sessione in video: spada e angeli sull'avambraccio, pulizia a fine lavoro.", video: '/portfolio/tattoo/item-03.mp4', poster: '/portfolio/tattoo/item-03-poster.webp' },
+    hl04: { title: 'NOMI', description: 'Scritta in corsivo con i nomi Luca, Roberto e Manuel, video della sessione.', video: '/portfolio/tattoo/item-04.mp4', poster: '/portfolio/tattoo/item-04-poster.webp' },
+    hl08: { title: 'CORONA', description: 'Corona sul braccio, video a fine sessione.', video: '/portfolio/tattoo/item-08.mp4', poster: '/portfolio/tattoo/item-08-poster.webp' },
+    hl14: { title: 'KOI FINITA', description: 'La koi sulla gamba completata, video a fine lavoro.', video: '/portfolio/tattoo/item-14.mp4', poster: '/portfolio/tattoo/item-14-poster.webp' },
+    hl16: { title: 'TIGRE E DRAGO', description: 'Sessione video: tigre e drago sulla gamba durante la pulizia a fine lavoro.', video: '/portfolio/tattoo/item-16.mp4', poster: '/portfolio/tattoo/item-16-poster.webp' },
+    hl17: { title: 'ARTE X ANIMA', description: 'Sole alato con occhio sul petto, scritta Arte x Anima sopra. Video della sessione.', video: '/portfolio/tattoo/item-17.mp4', poster: '/portfolio/tattoo/item-17-poster.webp' },
+    hl18: { title: 'TIGRE — PRIMA SESSIONE', description: 'Tigre giapponese sulla gamba, prima sessione completata in video.', video: '/portfolio/tattoo/item-18.mp4', poster: '/portfolio/tattoo/item-18-poster.webp' },
+    hl19: { title: 'CYBERSIGIL BRACCIO', description: 'Linee cybersigil sul braccio, video del lavoro in corso.', video: '/portfolio/tattoo/item-19.mp4', poster: '/portfolio/tattoo/item-19-poster.webp' },
+    hl20: { title: 'SHIELD NERO', description: 'Blackwork a forma di scudo sul braccio, work in progress in video.', video: '/portfolio/tattoo/item-20.mp4', poster: '/portfolio/tattoo/item-20-poster.webp' },
+    hl21: { title: 'VOLTO BENDATO FINITO', description: 'Volto bendato finito sul braccio, video a sessione avanzata.', video: '/portfolio/tattoo/item-21.mp4', poster: '/portfolio/tattoo/item-21-poster.webp' },
 };
 // Tutti i video del sito per id (Instagram + TikTok + evidenza tattoo)
 const ALL_VIDEOS_BY_ID = {};
@@ -507,6 +513,7 @@ const PROJECTOR_SCREEN = [0, 1.12, -5.84];
 
 /** Cinepresa che proietta il video scelto dal visitatore direttamente sulla parete. */
 const BroadcastCamera = ({ selected }) => {
+    const { reduced } = useMotion();
     const videoRef = useRef(null);
     const textureRef = useRef(null);
     const [ready, setReady] = useState(false);
@@ -607,7 +614,13 @@ const BroadcastCamera = ({ selected }) => {
             m.opacity += (0.96 - m.opacity) * Math.min(1, delta * 3.5);
         }
         // Ken Burns: zoom lento e panoramica dolce per le immagini fisse
+        // (disattivato con "riduci animazioni": immagine ferma e centrata)
         if (stillTex && !selected?.src) {
+            if (reduced) {
+                stillTex.repeat.set(1, 1);
+                stillTex.offset.set(0, 0);
+                return;
+            }
             const t = clock.elapsedTime;
             const cycle = 0.5 - 0.5 * Math.cos(t * 0.22);
             const rep = 1 - cycle * 0.2;

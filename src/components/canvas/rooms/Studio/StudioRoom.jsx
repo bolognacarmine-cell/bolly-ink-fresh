@@ -4,6 +4,7 @@ import { useTexture, RoundedBox, Billboard, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
 import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
+import { useMotion } from '../../../../context/MotionContext';
 
 // Click su un quadro: chiede all'overlay lo zoom/dettaglio a schermo intero
 const openArtwork = (src, detail) => {
@@ -23,7 +24,7 @@ const openArtwork = (src, detail) => {
 // orizzontali e ritratto quadrato — cornici dedicate per mostrarli interi.
 const STUDIO_ART = [
     {
-        src: '/portfolio/studio-samurai-bn.jpg',
+        src: '/portfolio/studio-samurai-bn.webp',
         title: 'RONIN',
         description: 'Ronin in bianco e nero con katana, mano con cybersigil rosso in primo piano e timbro Bolly Ink in basso a sinistra. Flash di Christian, immagine intera in verticale.',
         x: -2.4,
@@ -32,7 +33,7 @@ const STUDIO_ART = [
         img: [0.78, 1.04],
     },
     {
-        src: '/portfolio/studio-maschere.jpg',
+        src: '/portfolio/studio-maschere.webp',
         title: 'MASCHERE',
         description: 'Due maschere giapponesi cornute con serpenti, nastri rossi e fiori di ciliegio. Flash a colori di Christian, immagine intera in orizzontale.',
         x: 0,
@@ -41,7 +42,7 @@ const STUDIO_ART = [
         img: [1.5, 0.844],
     },
     {
-        src: '/portfolio/studio-lingua.jpg',
+        src: '/portfolio/studio-lingua.webp',
         title: 'LINGUA',
         description: 'Ritratto realistico in bianco e nero: due volti vicini, uno con la lingua fuori. Immagine intera, formato quadrato.',
         x: 2.4,
@@ -180,10 +181,16 @@ const CoffeeSteam = ({ position = [0, 0, 0] }) => {
     const groupRef = useRef(null);
     const mouthRef = useRef();
     const steamTex = useMemo(() => createSteamTexture(), []);
+    const { reduced } = useMotion();
 
     useFrame(({ clock }) => {
         const group = groupRef.current;
         if (!group) return;
+        if (reduced) {
+            // Modalità "riduci animazioni": vapore fermo e invisibile
+            group.children.forEach((sprite) => { sprite.material.opacity = 0; });
+            return;
+        }
         const t = clock.elapsedTime;
         group.children.forEach((sprite, i) => {
             const p = STEAM_PARTICLES[i];
@@ -399,7 +406,7 @@ const StudioRoom = () => {
     flashTex.forEach((t) => { if (t) t.colorSpace = THREE.SRGBColorSpace; });
 
     // Illustrazione scontornata: Christian che tatua la cliente sul lettino
-    const tattooTex = useTexture('/christian-tattoo-color1.png');
+    const tattooTex = useTexture('/christian-tattoo-color1.webp');
     tattooTex.colorSpace = THREE.SRGBColorSpace;
 
     // Tappeto in stile giapponese sotto la postazione (variante a onde)

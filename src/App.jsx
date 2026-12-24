@@ -1,15 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
-import { OrbitControls, Environment, Lightformer, useProgress } from '@react-three/drei';
+import { OrbitControls, Environment, Lightformer } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { SceneProvider, useScene } from './context/SceneContext';
 import { PerformanceMonitor, usePerformance } from './context/PerformanceContext';
+import { MotionProvider, useMotion } from './context/MotionContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { VoiceChip, VoiceBubble } from './components/VoiceGuide';
 import { CorridorRoom } from './components/canvas/rooms/Corridor/CorridorRoom';
-import { StudioRoom } from './components/canvas/rooms/Studio/StudioRoom';
-import { GalleryRoom } from './components/canvas/rooms/Gallery/GalleryRoom';
+
+// Studio e Galleria vengono caricati on demand (code splitting): il primo avvio
+// scarica solo il corridoio, la Galleria (e le sue immagini) solo quando si entra.
+const StudioRoom = lazy(() => import('./components/canvas/rooms/Studio/StudioRoom.jsx').then((m) => ({ default: m.StudioRoom })));
+const GalleryRoom = lazy(() => import('./components/canvas/rooms/Gallery/GalleryRoom.jsx').then((m) => ({ default: m.GalleryRoom })));
+
+const WHATSAPP_URL = 'https://wa.me/393803792891';
+const ROOM_LABELS = { corridor: 'Corridoio', studio: 'Studio', gallery: 'Galleria' };
 
 // Punto focale per stanza (dove punta la camera / orbit)
 const ROOM_TARGETS = {
@@ -287,9 +294,27 @@ function SceneExporter() {
   return null;
 }
 
-// Contenuto 3D: stanza corrente + controlli
-function SceneRoot() {
+// Segnala al DOM che la stanza corrente ha disegnato il primo frame utile:
+// solo allora il loader può sparire e mostrare la scena.
+function RoomReady({ room, onReady }) {
+  const fired = useRef(false);
+  useFrame(() => {
+    if (fired.current) return;
+    fired.current = true;
+    onReady(room);
+  });
+  return null;
+}
+
+// Contenuto 3D: stanza corrente + controlli.
+// Studio e Galleria sono lazy e sospendono finché testi/geometrie non sono pronti;
+// il loader esterno copre l'attesa (fallback nullo dentro il Canvas).
+function SceneRoot({ onRoomStart, onRoomReady }) {
   const { currentRoom } = useScene();
+
+  useEffect(() => {
+    onRoomStart(currentRoom);
+  }, [currentRoom, onRoomStart]);
 
   const room =
     currentRoom === 'studio' ? (
@@ -302,7 +327,10 @@ function SceneRoot() {
 
   return (
     <>
-      {room}
+      <Suspense fallback={null}>
+        {room}
+        <RoomReady key={currentRoom} room={currentRoom} onReady={onRoomReady} />
+      </Suspense>
       <CameraControls room={currentRoom} />
     </>
   );
@@ -344,10 +372,27 @@ const IconFrame = () => (
   </svg>
 );
 
+// Icona "riduci animazioni": onda/vento, con barra di pausa quando attivo
+const IconMotion = ({ reduced = false }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {reduced ? (
+      <>
+        <path d="M9 5v14M15 5v14" />
+      </>
+    ) : (
+      <>
+        <path d="M3 9c3-4 6 4 9 0s6 4 9 0" />
+        <path d="M3 15c3-4 6 4 9 0s6 4 9 0" opacity="0.55" />
+      </>
+    )}
+  </svg>
+);
+
 // Overlay HTML (titolo, navigazione)
 function Overlay() {
   const { currentRoom, setCurrentRoom } = useScene();
   const { isMobile, isCoarse, aspect } = useViewport();
+  const { reduced, toggle: toggleMotion } = useMotion();
   const [video, setVideo] = useState(null);
   const [artwork, setArtwork] = useState(null);
   const closeVideoRef = useRef(null);
@@ -468,10 +513,20 @@ function Overlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artwork]);
 
+  // Da tastiera: Esc chiude i modali (sopra) oppure torna al corridoio
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || video || artwork) return;
+      if (currentRoom !== 'corridor') setCurrentRoom('corridor');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [currentRoom, video, artwork, setCurrentRoom]);
+
   return (
     <div className="bi-overlay">
       <header className="bi-header">
-        <img className="bi-emblem" src="/brand-emblem.png" alt="" aria-hidden="true" />
+        <img className="bi-emblem" src="/brand-emblem.webp" alt="" width="48" height="48" aria-hidden="true" />
         <div className="bi-brand-text">
           <h1 className="bi-brand">Bolly Ink</h1>
           <span className="bi-brand-sub">Tattoo Studio · Christian</span>
@@ -480,12 +535,25 @@ function Overlay() {
       </header>
 
       <div className="bi-top-right">
+        <button
+          type="button"
+          className="ui-btn bi-chip bi-motion-chip"
+          aria-pressed={reduced}
+          aria-label={reduced ? 'Riattiva le animazioni' : 'Riduci le animazioni'}
+          title={reduced ? 'Riattiva le animazioni' : 'Riduci le animazioni (movimento ridotto)'}
+          onClick={toggleMotion}
+        >
+          <IconMotion reduced={reduced} />
+          <span className="bi-motion-label">{reduced ? 'Animazioni off' : 'Riduci animazioni'}</span>
+        </button>
         <VoiceChip />
         {currentRoom !== 'corridor' && (
           <button
             type="button"
             className="ui-btn bi-chip bi-back"
             onClick={() => setCurrentRoom('corridor')}
+            aria-keyshortcuts="Escape"
+            title="Torna al corridoio (Esc)"
           >
             <IconArrowLeft />
             <span>Corridoio</span>
@@ -727,69 +795,260 @@ function Overlay() {
           </div>
         </div>
       )}
+
+      {/* Testo per motori di ricerca e screen reader (visivamente nascosto):
+          la scena 3D è un canvas, qui c'è la descrizione leggibile dello studio */}
+      <section className="bi-seo" aria-label="Bolly Ink — Tattoo Studio di Christian">
+        <h2>Bolly Ink — Tattoo Studio di Christian</h2>
+        <p>
+          Bolly Ink è lo studio di tatuaggi di Christian. Il sito è un&apos;esperienza 3D immersiva:
+          nel corridoio Christian accoglie i visitatori, dalla porta dello Studio (Sala 01) si entra
+          nella postazione di lavoro e dalla porta della Galleria (Sala 02) si esplorano i tatuaggi
+          realizzati, con video e dettagli ingrandibili.
+        </p>
+        <p>
+          Stili e lavori: blackwork, black &amp; grey realistico, giapponese, cybersigilism, lettering
+          e flash. Tra i tatuaggi in galleria: tigre di fuoco, fossa dei leoni, maschera oni, geisha,
+          teschio, volto bendato, koi e onde, spada, corona, guerriero, tempio e arte x anima.
+        </p>
+        <p>
+          Per informazioni, disponibilità e preventivi scrivi a Christian su WhatsApp al
+          +39 380 379 2891 oppure visita il profilo Instagram @bolly_ink_ e TikTok @__bolly_ink.
+        </p>
+      </section>
     </div>
   );
 }
 
-// Schermata di caricamento con progresso (utile su rete mobile più lenta)
-function LoadingOverlay() {
-  const { active, progress } = useProgress();
-  if (!active) return null;
-  const pct = Math.round(progress);
+// Schermata di caricamento: copre dal primo paint fino al primo frame della stanza.
+// La percentuale è indicativa (tempo trascorso) e salta a 100% quando la scena è pronta.
+function LoadingOverlay({ loading, room }) {
+  const [visible, setVisible] = useState(loading);
+  const [pct, setPct] = useState(loading ? 8 : 0);
+  const startRef = useRef(0);
+  const showTimer = useRef(null);
+  const hideTimer = useRef(null);
+
+  useEffect(() => {
+    clearTimeout(showTimer.current);
+    if (loading) {
+      clearTimeout(hideTimer.current);
+      // Al primo avvio il loader è già visibile; nei passaggi di stanza si mostra
+      // solo se il caricamento dura più di un attimo (evita lampi fastidiosi).
+      const delay = visible && pct < 100 ? 0 : 130;
+      showTimer.current = setTimeout(() => {
+        startRef.current = Date.now();
+        setPct(8);
+        setVisible(true);
+      }, delay);
+    } else if (visible) {
+      setPct(100);
+      hideTimer.current = setTimeout(() => setVisible(false), 340);
+    }
+    return () => clearTimeout(showTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
+
+  useEffect(() => {
+    if (!visible || !loading) return undefined;
+    const id = setInterval(() => {
+      const elapsed = Date.now() - startRef.current;
+      const target = Math.min(90, 8 + elapsed * 0.03);
+      setPct((p) => (p < target ? Math.min(90, p + Math.max(0.8, (target - p) * 0.25)) : p));
+    }, 150);
+    return () => clearInterval(id);
+  }, [visible, loading]);
+
+  if (!visible) return null;
+  const pctInt = Math.round(pct);
+  const label = ROOM_LABELS[room] || 'Studio';
   return (
-    <div className="bi-loading" role="status" aria-live="polite" aria-label="Caricamento dello studio">
-      <img className="bi-loading-emblem" src="/brand-emblem.png" alt="" aria-hidden="true" />
+    <div className="bi-loading" role="status" aria-live="polite" aria-label={`Caricamento ${label}`}>
+      <img className="bi-loading-emblem" src="/brand-emblem.webp" alt="" width="88" height="88" aria-hidden="true" />
       <div className="bi-loading-brand">BOLLY INK</div>
-      <div className="bi-loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
-        <span style={{ width: `${pct}%` }} />
+      <div className="bi-loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pctInt} aria-label={`Caricamento ${label}`}>
+        <span style={{ width: `${Math.min(100, pct)}%` }} />
       </div>
-      <p className="bi-loading-pct">{pct}%</p>
+      <p className="bi-loading-pct">{pctInt}% · {label}</p>
+    </div>
+  );
+}
+
+// True se il browser riesce a creare un contesto WebGL (2 o 1)
+function hasWebGL() {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+  } catch {
+    return false;
+  }
+}
+
+// Sospende volutamente il render quando la scheda non è visibile (risparmio batteria/GPU)
+function usePageHidden() {
+  const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
+  useEffect(() => {
+    const onChange = () => setHidden(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+  return hidden;
+}
+
+// Errori di rendering nella scena 3D: invece di una pagina nera mostra un messaggio utile
+class SceneErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    this.props.onError?.(error);
+  }
+
+  render() {
+    if (this.state.failed) return this.props.fallback ?? null;
+    return this.props.children;
+  }
+}
+
+const FATAL_MESSAGES = {
+  webgl: 'Questo dispositivo o browser non supporta WebGL, la tecnologia necessaria per la scena 3D. Puoi comunque conoscere lo studio e prenotare su WhatsApp.',
+  context: 'Il contesto grafico 3D è andato perso (succede ad esempio se la scheda resta in background a lungo). Ricarica la pagina per rientrare nello studio.',
+  scene: 'La scena 3D non si è caricata correttamente. Ricarica la pagina; se il problema continua scrivici su WhatsApp.',
+};
+
+// Schermata di riserva (niente WebGL, errore di caricamento): testo leggibile e contatti
+function FatalScreen({ reason }) {
+  return (
+    <div className="bi-fatal" role="alert">
+      <img src="/brand-emblem.webp" alt="" width="72" height="72" aria-hidden="true" />
+      <h2>Bolly Ink — Tattoo Studio di Christian</h2>
+      <p>{FATAL_MESSAGES[reason] || FATAL_MESSAGES.scene}</p>
+      <div className="bi-fatal-actions">
+        <button type="button" className="ui-btn bi-fatal-btn is-primary" onClick={() => window.location.reload()}>
+          Ricarica la pagina
+        </button>
+        <a className="ui-btn bi-fatal-btn" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          Prenota su WhatsApp
+        </a>
+      </div>
+      <p className="bi-fatal-note">
+        Tattoo studio di Christian · +39 380 379 2891 ·{' '}
+        <a href="https://www.instagram.com/bolly_ink_/" target="_blank" rel="noopener noreferrer">Instagram @bolly_ink_</a>
+        {' · '}
+        <a href="https://www.tiktok.com/@__bolly_ink" target="_blank" rel="noopener noreferrer">TikTok @__bolly_ink</a>
+      </p>
     </div>
   );
 }
 
 function App() {
   const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  const viewport = useViewport();
+  const pageHidden = usePageHidden();
+  // In verticale su touch mostriamo "ruota il dispositivo": una volta pronta la stanza,
+  // il render viene sospeso (niente GPU/batteria sprecata dietro l'avviso).
+  const orientationBlocked = (viewport.isMobile || viewport.isCoarse) && viewport.aspect < 1;
+
+  const [fatal, setFatal] = useState(() => (hasWebGL() ? null : 'webgl'));
+  const [loading, setLoading] = useState(true);
+  const [loadingRoom, setLoadingRoom] = useState('corridor');
+  // Stanze già mostrate almeno una volta: il loader compare solo al primo ingresso
+  const loadedRoomsRef = useRef(new Set());
+
+  const handleRoomStart = useCallback((room) => {
+    setLoadingRoom(room);
+    if (!loadedRoomsRef.current.has(room)) setLoading(true);
+  }, []);
+
+  const handleRoomReady = useCallback((room) => {
+    loadedRoomsRef.current.add(room);
+    setLoading(false);
+  }, []);
+
+  // Toglie lo splash statico di index.html quando React ha già il proprio loader
+  useEffect(() => {
+    const boot = document.getElementById('bi-boot');
+    if (!boot) return undefined;
+    const fade = setTimeout(() => {
+      boot.classList.add('is-out');
+      setTimeout(() => boot.remove(), 500);
+    }, 350);
+    return () => clearTimeout(fade);
+  }, []);
+
+  const frameloop = pageHidden || (orientationBlocked && !loading) ? 'never' : 'always';
+
   return (
-    <SceneProvider>
-      <VoiceProvider>
-        <PerformanceMonitor>
-          <div className="app-shell" style={{ position: 'relative', width: '100%' }} onContextMenu={(e) => e.preventDefault()}>
-          <Canvas
-            gl={{ antialias: true, powerPreference: 'high-performance' }}
-            dpr={[1, 2]}
-            camera={{ position: [0, 0.7, 2.4], fov: 60 }}
-            shadows="soft"
-            onCreated={({ gl }) => { gl.toneMappingExposure = 1.12; }}
-            background={'#0b0a09'}
-          >
-            <SceneRoot />
-            <TouchScrollZoom />
-            <AdaptiveDpr />
-            <DollyController />
-            <SceneExporter />
-            <ShadowEnabler />
-            {/* Riflessi ambientali locali (nessun file esterno): ottoni e metalli più realistici */}
-            <Environment resolution={256} frames={1} environmentIntensity={0.4}>
-              <group rotation={[-Math.PI / 3, 0, 0]}>
-                <Lightformer form="circle" intensity={3} position={[0, 5, -9]} scale={2} color="#ffe9c4" />
-                <Lightformer form="rect" intensity={1.2} position={[-5, 1, -1]} scale={[3, 1.5]} color="#cfd8e6" />
-                <Lightformer form="rect" intensity={1.2} position={[5, 1, -1]} scale={[3, 1.5]} color="#ffd9a8" />
-              </group>
-            </Environment>
-            {/* Bloom WebGL solo su schermi non-touch (desktop): bagliore su lampade/parti luminose 3D */}
-            {!isCoarsePointer && (
-              <EffectComposer multisampling={4}>
-                <Bloom intensity={0.55} luminanceThreshold={0.72} luminanceSmoothing={0.25} mipmapBlur />
-              </EffectComposer>
-            )}
-          </Canvas>
-          <Overlay />
-          <LoadingOverlay />
-        </div>
-        </PerformanceMonitor>
-      </VoiceProvider>
-    </SceneProvider>
+    <MotionProvider>
+      <SceneProvider>
+        <VoiceProvider>
+          <PerformanceMonitor>
+            <div className="app-shell" style={{ position: 'relative', width: '100%' }} onContextMenu={(e) => e.preventDefault()}>
+              {fatal ? (
+                <FatalScreen reason={fatal} />
+              ) : (
+                <>
+                  <SceneErrorBoundary
+                    onError={(err) => {
+                      console.error('Errore scena 3D', err);
+                      setFatal('scene');
+                    }}
+                    fallback={null}
+                  >
+                    <Canvas
+                      gl={{ antialias: true, powerPreference: 'high-performance' }}
+                      dpr={[1, 2]}
+                      camera={{ position: [0, 0.7, 2.4], fov: 60 }}
+                      shadows="soft"
+                      frameloop={frameloop}
+                      onCreated={({ gl }) => {
+                        gl.toneMappingExposure = 1.12;
+                        gl.domElement.addEventListener('webglcontextlost', (e) => {
+                          e.preventDefault();
+                          setFatal('context');
+                        }, { once: true });
+                      }}
+                      background={'#0b0a09'}
+                    >
+                      <SceneRoot onRoomStart={handleRoomStart} onRoomReady={handleRoomReady} />
+                      <TouchScrollZoom />
+                      <AdaptiveDpr />
+                      <DollyController />
+                      <SceneExporter />
+                      <ShadowEnabler />
+                      {/* Riflessi ambientali locali (nessun file esterno): ottoni e metalli più realistici */}
+                      <Environment resolution={256} frames={1} environmentIntensity={0.4}>
+                        <group rotation={[-Math.PI / 3, 0, 0]}>
+                          <Lightformer form="circle" intensity={3} position={[0, 5, -9]} scale={2} color="#ffe9c4" />
+                          <Lightformer form="rect" intensity={1.2} position={[-5, 1, -1]} scale={[3, 1.5]} color="#cfd8e6" />
+                          <Lightformer form="rect" intensity={1.2} position={[5, 1, -1]} scale={[3, 1.5]} color="#ffd9a8" />
+                        </group>
+                      </Environment>
+                      {/* Bloom WebGL solo su schermi non-touch (desktop): bagliore su lampade/parti luminose 3D */}
+                      {!isCoarsePointer && (
+                        <EffectComposer multisampling={4}>
+                          <Bloom intensity={0.55} luminanceThreshold={0.72} luminanceSmoothing={0.25} mipmapBlur />
+                        </EffectComposer>
+                      )}
+                    </Canvas>
+                  </SceneErrorBoundary>
+                  <Overlay />
+                  <LoadingOverlay loading={loading} room={loadingRoom} />
+                </>
+              )}
+            </div>
+          </PerformanceMonitor>
+        </VoiceProvider>
+      </SceneProvider>
+    </MotionProvider>
   );
 }
 

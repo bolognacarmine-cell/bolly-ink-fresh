@@ -4,6 +4,7 @@ import { useTexture, Billboard, Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useScene } from '../../../../context/SceneContext';
 import { useVoice } from '../../../../context/VoiceContext';
+import { useMotion } from '../../../../context/MotionContext';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
 import { BookingPhone, BookingHint } from '../../props/BookingPhone';
 import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
@@ -25,7 +26,7 @@ const openArtwork = (src, detail) => {
 // Primo quadro visibile sulla destra nella vista d'ingresso (parete destra,
 // verso la porta Galleria): flash verticale su carta "Samurai e tigre" —
 // cornice verticale dedicata per mostrarlo intero
-const SAMURAI_SRC = '/portfolio/sketch/sketch-06-samurai-tigre.jpg';
+const SAMURAI_SRC = '/portfolio/sketch/sketch-06-samurai-tigre.webp';
 const SAMURAI_DETAIL = {
     src: SAMURAI_SRC,
     title: 'SAMURAI E TIGRE',
@@ -38,19 +39,19 @@ const SAMURAI_DETAIL = {
 // Ordine dall'ingresso (i=0, quadro più vicino) verso la porta Studio (i=2).
 const LEFT_SKETCH_DETAILS = [
     {
-        src: '/portfolio/sketch/sketch-01-collage.jpg',
+        src: '/portfolio/sketch/sketch-01-collage.webp',
         title: 'SCHIZZI E STUDI',
         description: 'Collage di schizzi su carta di Christian: volti ad acquerello, maschera hannya e studi a penna su fogli incollati con nastro. Immagine intera, formato orizzontale.',
         video: null,
     },
     {
-        src: '/portfolio/sketch/sketch-04-volti-acquerello.jpg',
+        src: '/portfolio/sketch/sketch-04-volti-acquerello.webp',
         title: 'VOLTI AD ACQUERELLO',
         description: 'Acquerello su carta: volto con corona dorata accanto a una maschera grigia tenuta tra le mani, su fondo rosa. Immagine intera, formato orizzontale.',
         video: null,
     },
     {
-        src: '/portfolio/sketch/sketch-05-maschere-fiori.jpg',
+        src: '/portfolio/sketch/sketch-05-maschere-fiori.webp',
         title: 'MASCHERE E FIORI',
         description: 'Flash su carta: due maschere giapponesi cornute con serpenti, nastri rossi e fiori di ciliegio. Immagine intera, formato orizzontale.',
         video: null,
@@ -115,8 +116,8 @@ const createMouthTexture = () => {
 const CorridorRoom = () => {
     const { setCurrentRoom } = useScene();
     const [christianBodyTex, christianForearmTex] = useTexture([
-        '/christian-body-pink-v3.png',
-        '/christian-forearm-color-v2.png',
+        '/christian-body-pink-v3.webp',
+        '/christian-forearm-color-v2.webp',
     ]);
 
     // Tatuaggi per i quadri alle pareti (foto reali da Instagram, formato
@@ -129,15 +130,15 @@ const CorridorRoom = () => {
         LEFT_SKETCH_DETAILS[0].src,
         LEFT_SKETCH_DETAILS[1].src,
         LEFT_SKETCH_DETAILS[2].src,
-        '/portfolio/ig04-geisha.jpg',
-        '/portfolio/ig05-teschio.jpg',
+        '/portfolio/ig04-geisha.webp',
+        '/portfolio/ig05-teschio.webp',
         SAMURAI_SRC,
     ];
     const wallArt = useTexture(WALL_ART_SRCS);
     wallArt.forEach((t) => { if (t) t.colorSpace = THREE.SRGBColorSpace; });
 
     // Marchio Bolly Ink (timbro rosso, sfondo trasparente) a fianco dell'insegna
-    const logoTex = useTexture('/logo-bolly-ink.png');
+    const logoTex = useTexture('/logo-bolly-ink.webp');
     logoTex.colorSpace = THREE.SRGBColorSpace;
 
     // Tappeto in stile giapponese ai piedi di Christian
@@ -150,6 +151,7 @@ const CorridorRoom = () => {
     // Parquet delicato in quercia chiara per il pavimento del corridoio
     const parquetTex = useMemo(() => createParquetTexture(), []);
     const { levelRef, speakingRef } = useVoice() || {};
+    const { reduced } = useMotion();
     const greetingRef = useRef();
     const forearmRef = useRef();
     const mouthRef = useRef();
@@ -172,28 +174,42 @@ const CorridorRoom = () => {
         const level = levelRef?.current || 0;
 
         if (forearmRef.current) {
-            // saluto: avambraccio e mano oscillano dal perno a metà avambraccio;
-            // mentre parla il gesto è un po' più ampio
-            const speed = speaking ? 3.1 : 2.4;
-            const amp = speaking ? 0.11 : 0.08;
-            forearmRef.current.rotation.z = Math.sin(t * speed) * amp;
+            if (reduced) {
+                // Modalità "riduci animazioni": braccio fermo
+                forearmRef.current.rotation.z = 0;
+            } else {
+                // saluto: avambraccio e mano oscillano dal perno a metà avambraccio;
+                // mentre parla il gesto è un po' più ampio
+                const speed = speaking ? 3.1 : 2.4;
+                const amp = speaking ? 0.11 : 0.08;
+                forearmRef.current.rotation.z = Math.sin(t * speed) * amp;
+            }
         }
 
         if (mouthRef.current) {
-            // Apertura della bocca pilotata dal livello della voce
-            const target = speaking
-                ? Math.max(0.2, Math.min(1.15, 0.18 + level * 1.3))
-                : 0.001;
-            const current = mouthRef.current.scale.y;
-            const next = THREE.MathUtils.lerp(current, target, speaking ? 0.5 : 0.3);
-            mouthRef.current.scale.set(0.92 + level * 0.1, next, 1);
-            mouthRef.current.visible = next > 0.03;
+            if (reduced) {
+                mouthRef.current.scale.set(0.92, 0.001, 1);
+                mouthRef.current.visible = false;
+            } else {
+                // Apertura della bocca pilotata dal livello della voce
+                const target = speaking
+                    ? Math.max(0.2, Math.min(1.15, 0.18 + level * 1.3))
+                    : 0.001;
+                const current = mouthRef.current.scale.y;
+                const next = THREE.MathUtils.lerp(current, target, speaking ? 0.5 : 0.3);
+                mouthRef.current.scale.set(0.92 + level * 0.1, next, 1);
+                mouthRef.current.visible = next > 0.03;
+            }
         }
 
         if (greetingRef.current) {
-            // Leggero cenno del corpo mentre parla
-            const bob = speaking ? Math.sin(t * 6.2) * 0.012 * (0.4 + level) : 0;
-            greetingRef.current.position.y = 0.4 + bob;
+            if (reduced) {
+                greetingRef.current.position.y = 0.4;
+            } else {
+                // Leggero cenno del corpo mentre parla
+                const bob = speaking ? Math.sin(t * 6.2) * 0.012 * (0.4 + level) : 0;
+                greetingRef.current.position.y = 0.4 + bob;
+            }
         }
     });
 
