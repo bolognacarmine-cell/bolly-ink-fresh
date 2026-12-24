@@ -1,47 +1,30 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-// Preferenza "riduci animazioni": usa il sistema (prefers-reduced-motion)
-// come default e permette di attivarla/disattivarla dal pulsante in alto a destra.
-const STORAGE_KEY = 'bolly-reduce-motion';
+// Preferenza di sistema "riduci movimento" (prefers-reduced-motion):
+// le animazioni decorative (3D e CSS) si fermano, i gesti manuali restano attivi.
+const QUERY = '(prefers-reduced-motion: reduce)';
 
-const MotionContext = createContext({ reduced: false, toggle: () => {} });
+const MotionContext = createContext({ reduced: false });
 
 export const useMotion = () => useContext(MotionContext);
 
-function readInitialPreference() {
-    if (typeof window === 'undefined') return false;
-    try {
-        const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved === '1') return true;
-        if (saved === '0') return false;
-    } catch {
-        // localStorage non disponibile (es. navigazione privata): usa il sistema
-    }
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function readPreference() {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia(QUERY).matches;
 }
 
 export const MotionProvider = ({ children }) => {
-    const [reduced, setReduced] = useState(readInitialPreference);
+    const [reduced, setReduced] = useState(readPreference);
 
     useEffect(() => {
-        const root = document.documentElement;
-        root.classList.toggle('bi-reduce-motion', reduced);
-        return () => root.classList.remove('bi-reduce-motion');
-    }, [reduced]);
-
-    const toggle = useCallback(() => {
-        setReduced((prev) => {
-            const next = !prev;
-            try {
-                window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-            } catch {
-                // ignora
-            }
-            return next;
-        });
+        if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+        const mq = window.matchMedia(QUERY);
+        const onChange = () => setReduced(mq.matches);
+        mq.addEventListener?.('change', onChange);
+        return () => mq.removeEventListener?.('change', onChange);
     }, []);
 
-    const value = useMemo(() => ({ reduced, toggle }), [reduced, toggle]);
+    const value = useMemo(() => ({ reduced }), [reduced]);
 
     return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
 };

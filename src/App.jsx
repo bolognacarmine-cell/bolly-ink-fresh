@@ -5,7 +5,7 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { SceneProvider, useScene } from './context/SceneContext';
 import { PerformanceMonitor, usePerformance } from './context/PerformanceContext';
-import { MotionProvider, useMotion } from './context/MotionContext';
+import { MotionProvider } from './context/MotionContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { VoiceChip, VoiceBubble } from './components/VoiceGuide';
 import { CorridorRoom } from './components/canvas/rooms/Corridor/CorridorRoom';
@@ -372,27 +372,10 @@ const IconFrame = () => (
   </svg>
 );
 
-// Icona "riduci animazioni": onda/vento, con barra di pausa quando attivo
-const IconMotion = ({ reduced = false }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {reduced ? (
-      <>
-        <path d="M9 5v14M15 5v14" />
-      </>
-    ) : (
-      <>
-        <path d="M3 9c3-4 6 4 9 0s6 4 9 0" />
-        <path d="M3 15c3-4 6 4 9 0s6 4 9 0" opacity="0.55" />
-      </>
-    )}
-  </svg>
-);
-
 // Overlay HTML (titolo, navigazione)
 function Overlay() {
   const { currentRoom, setCurrentRoom } = useScene();
   const { isMobile, isCoarse, aspect } = useViewport();
-  const { reduced, toggle: toggleMotion } = useMotion();
   const [video, setVideo] = useState(null);
   const [artwork, setArtwork] = useState(null);
   const closeVideoRef = useRef(null);
@@ -535,17 +518,6 @@ function Overlay() {
       </header>
 
       <div className="bi-top-right">
-        <button
-          type="button"
-          className="ui-btn bi-chip bi-motion-chip"
-          aria-pressed={reduced}
-          aria-label={reduced ? 'Riattiva le animazioni' : 'Riduci le animazioni'}
-          title={reduced ? 'Riattiva le animazioni' : 'Riduci le animazioni (movimento ridotto)'}
-          onClick={toggleMotion}
-        >
-          <IconMotion reduced={reduced} />
-          <span className="bi-motion-label">{reduced ? 'Animazioni off' : 'Riduci animazioni'}</span>
-        </button>
         <VoiceChip />
         {currentRoom !== 'corridor' && (
           <button
@@ -951,11 +923,7 @@ function FatalScreen({ reason }) {
 
 function App() {
   const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-  const viewport = useViewport();
   const pageHidden = usePageHidden();
-  // In verticale su touch mostriamo "ruota il dispositivo": una volta pronta la stanza,
-  // il render viene sospeso (niente GPU/batteria sprecata dietro l'avviso).
-  const orientationBlocked = (viewport.isMobile || viewport.isCoarse) && viewport.aspect < 1;
 
   const [fatal, setFatal] = useState(() => (hasWebGL() ? null : 'webgl'));
   const [loading, setLoading] = useState(true);
@@ -984,7 +952,9 @@ function App() {
     return () => clearTimeout(fade);
   }, []);
 
-  const frameloop = pageHidden || (orientationBlocked && !loading) ? 'never' : 'always';
+  // Il render si ferma solo quando la scheda non è visibile: su mobile la scena
+  // resta sempre reattiva ai gesti (swipe/zoom) anche in verticale.
+  const frameloop = pageHidden ? 'never' : 'always';
 
   return (
     <MotionProvider>
