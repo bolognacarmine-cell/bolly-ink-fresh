@@ -4,7 +4,6 @@ import { useTexture, Billboard, Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { useScene } from '../../../../context/SceneContext';
 import { useVoice } from '../../../../context/VoiceContext';
-import { useMotion } from '../../../../context/MotionContext';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
 import { BookingPhone, BookingHint } from '../../props/BookingPhone';
 import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
@@ -151,7 +150,6 @@ const CorridorRoom = () => {
     // Parquet delicato in quercia chiara per il pavimento del corridoio
     const parquetTex = useMemo(() => createParquetTexture(), []);
     const { levelRef, speakingRef } = useVoice() || {};
-    const { reduced } = useMotion();
     const greetingRef = useRef();
     const forearmRef = useRef();
     const mouthRef = useRef();
@@ -174,42 +172,28 @@ const CorridorRoom = () => {
         const level = levelRef?.current || 0;
 
         if (forearmRef.current) {
-            if (reduced) {
-                // Modalità "riduci animazioni": braccio fermo
-                forearmRef.current.rotation.z = 0;
-            } else {
-                // saluto: avambraccio e mano oscillano dal perno a metà avambraccio;
-                // mentre parla il gesto è un po' più ampio
-                const speed = speaking ? 3.1 : 2.4;
-                const amp = speaking ? 0.11 : 0.08;
-                forearmRef.current.rotation.z = Math.sin(t * speed) * amp;
-            }
+            // saluto: avambraccio e mano oscillano dal perno a metà avambraccio;
+            // mentre parla il gesto è un po' più ampio
+            const speed = speaking ? 3.1 : 2.4;
+            const amp = speaking ? 0.11 : 0.08;
+            forearmRef.current.rotation.z = Math.sin(t * speed) * amp;
         }
 
         if (mouthRef.current) {
-            if (reduced) {
-                mouthRef.current.scale.set(0.92, 0.001, 1);
-                mouthRef.current.visible = false;
-            } else {
-                // Apertura della bocca pilotata dal livello della voce
-                const target = speaking
-                    ? Math.max(0.2, Math.min(1.15, 0.18 + level * 1.3))
-                    : 0.001;
-                const current = mouthRef.current.scale.y;
-                const next = THREE.MathUtils.lerp(current, target, speaking ? 0.5 : 0.3);
-                mouthRef.current.scale.set(0.92 + level * 0.1, next, 1);
-                mouthRef.current.visible = next > 0.03;
-            }
+            // Apertura della bocca pilotata dal livello della voce
+            const target = speaking
+                ? Math.max(0.2, Math.min(1.15, 0.18 + level * 1.3))
+                : 0.001;
+            const current = mouthRef.current.scale.y;
+            const next = THREE.MathUtils.lerp(current, target, speaking ? 0.5 : 0.3);
+            mouthRef.current.scale.set(0.92 + level * 0.1, next, 1);
+            mouthRef.current.visible = next > 0.03;
         }
 
         if (greetingRef.current) {
-            if (reduced) {
-                greetingRef.current.position.y = 0.4;
-            } else {
-                // Leggero cenno del corpo mentre parla
-                const bob = speaking ? Math.sin(t * 6.2) * 0.012 * (0.4 + level) : 0;
-                greetingRef.current.position.y = 0.4 + bob;
-            }
+            // Leggero cenno del corpo mentre parla
+            const bob = speaking ? Math.sin(t * 6.2) * 0.012 * (0.4 + level) : 0;
+            greetingRef.current.position.y = 0.4 + bob;
         }
     });
 

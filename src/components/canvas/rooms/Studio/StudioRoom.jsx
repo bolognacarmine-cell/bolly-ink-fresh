@@ -4,7 +4,6 @@ import { useTexture, RoundedBox, Billboard, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { createJapaneseRugTexture } from '../../textures/japaneseRug';
 import { FALLBACK_PROJECTS } from '../../../../config/texturePreloadList';
-import { useMotion } from '../../../../context/MotionContext';
 
 // Click su un quadro: chiede all'overlay lo zoom/dettaglio a schermo intero
 const openArtwork = (src, detail) => {
@@ -181,16 +180,10 @@ const CoffeeSteam = ({ position = [0, 0, 0] }) => {
     const groupRef = useRef(null);
     const mouthRef = useRef();
     const steamTex = useMemo(() => createSteamTexture(), []);
-    const { reduced } = useMotion();
 
     useFrame(({ clock }) => {
         const group = groupRef.current;
         if (!group) return;
-        if (reduced) {
-            // Modalità "riduci animazioni": vapore fermo e invisibile
-            group.children.forEach((sprite) => { sprite.material.opacity = 0; });
-            return;
-        }
         const t = clock.elapsedTime;
         group.children.forEach((sprite, i) => {
             const p = STEAM_PARTICLES[i];

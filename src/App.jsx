@@ -5,7 +5,6 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { SceneProvider, useScene } from './context/SceneContext';
 import { PerformanceMonitor, usePerformance } from './context/PerformanceContext';
-import { MotionProvider } from './context/MotionContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { VoiceChip, VoiceBubble } from './components/VoiceGuide';
 import { CorridorRoom } from './components/canvas/rooms/Corridor/CorridorRoom';
@@ -957,8 +956,7 @@ function App() {
   const frameloop = pageHidden ? 'never' : 'always';
 
   return (
-    <MotionProvider>
-      <SceneProvider>
+    <SceneProvider>
         <VoiceProvider>
           <PerformanceMonitor>
             <div className="app-shell" style={{ position: 'relative', width: '100%' }} onContextMenu={(e) => e.preventDefault()}>
@@ -1018,7 +1016,6 @@ function App() {
           </PerformanceMonitor>
         </VoiceProvider>
       </SceneProvider>
-    </MotionProvider>
   );
 }
 

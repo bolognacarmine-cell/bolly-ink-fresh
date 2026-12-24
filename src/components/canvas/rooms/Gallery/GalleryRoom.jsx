@@ -3,7 +3,6 @@ import { useTexture, Html, RoundedBox } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FALLBACK_PROJECTS, TIKTOK_PROJECTS } from '../../../../config/texturePreloadList';
-import { useMotion } from '../../../../context/MotionContext';
 
 /**
  * GalleryRoom — Galleria dei tatuaggi di Christian (stile museo elegante)
@@ -258,14 +257,9 @@ const makeWeaveTexture = () => {
  */
 const FramedPrint = ({ texture, x, y, title, onZoom, caption = false, live = false, rotationY = 0, pos, frameW = FRAME_W, frameH = FRAME_H, matW = MAT_W, matH = MAT_H, imgW = IMG_W, imgH = IMG_H, badgeTex = null, videoTagTex = null }) => {
     const badgeRef = useRef(null);
-    const { reduced } = useMotion();
     // Badge VIDEO pulsante: si nota subito quali quadri diventano video
     useFrame(({ clock }) => {
         if (badgeRef.current && live) {
-            if (reduced) {
-                badgeRef.current.scale.set(1, 1, 1);
-                return;
-            }
             const s = 1 + Math.sin(clock.elapsedTime * 3 + x * 1.7 + y * 2.3) * 0.14;
             badgeRef.current.scale.set(s, s, 1);
         }
@@ -513,7 +507,6 @@ const PROJECTOR_SCREEN = [0, 1.12, -5.84];
 
 /** Cinepresa che proietta il video scelto dal visitatore direttamente sulla parete. */
 const BroadcastCamera = ({ selected }) => {
-    const { reduced } = useMotion();
     const videoRef = useRef(null);
     const textureRef = useRef(null);
     const [ready, setReady] = useState(false);
@@ -614,13 +607,7 @@ const BroadcastCamera = ({ selected }) => {
             m.opacity += (0.96 - m.opacity) * Math.min(1, delta * 3.5);
         }
         // Ken Burns: zoom lento e panoramica dolce per le immagini fisse
-        // (disattivato con "riduci animazioni": immagine ferma e centrata)
         if (stillTex && !selected?.src) {
-            if (reduced) {
-                stillTex.repeat.set(1, 1);
-                stillTex.offset.set(0, 0);
-                return;
-            }
             const t = clock.elapsedTime;
             const cycle = 0.5 - 0.5 * Math.cos(t * 0.22);
             const rep = 1 - cycle * 0.2;
