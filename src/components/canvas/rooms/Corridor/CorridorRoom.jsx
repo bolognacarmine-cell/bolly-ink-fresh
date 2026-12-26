@@ -25,7 +25,7 @@ const openArtwork = (src, detail) => {
 // Primo quadro visibile sulla destra nella vista d'ingresso (parete destra,
 // verso la porta Galleria): flash verticale su carta "Samurai e tigre" —
 // cornice verticale dedicata per mostrarlo intero
-const SAMURAI_SRC = '/portfolio/sketch/sketch-06-samurai-tigre.jpg';
+const SAMURAI_SRC = '/portfolio/sketch/sketch-06-samurai-tigre.webp';
 const SAMURAI_DETAIL = {
     src: SAMURAI_SRC,
     title: 'SAMURAI E TIGRE',
@@ -38,19 +38,19 @@ const SAMURAI_DETAIL = {
 // Ordine dall'ingresso (i=0, quadro più vicino) verso la porta Studio (i=2).
 const LEFT_SKETCH_DETAILS = [
     {
-        src: '/portfolio/sketch/sketch-01-collage.jpg',
+        src: '/portfolio/sketch/sketch-01-collage.webp',
         title: 'SCHIZZI E STUDI',
         description: 'Collage di schizzi su carta di Christian: volti ad acquerello, maschera hannya e studi a penna su fogli incollati con nastro. Immagine intera, formato orizzontale.',
         video: null,
     },
     {
-        src: '/portfolio/sketch/sketch-04-volti-acquerello.jpg',
+        src: '/portfolio/sketch/sketch-04-volti-acquerello.webp',
         title: 'VOLTI AD ACQUERELLO',
         description: 'Acquerello su carta: volto con corona dorata accanto a una maschera grigia tenuta tra le mani, su fondo rosa. Immagine intera, formato orizzontale.',
         video: null,
     },
     {
-        src: '/portfolio/sketch/sketch-05-maschere-fiori.jpg',
+        src: '/portfolio/sketch/sketch-05-maschere-fiori.webp',
         title: 'MASCHERE E FIORI',
         description: 'Flash su carta: due maschere giapponesi cornute con serpenti, nastri rossi e fiori di ciliegio. Immagine intera, formato orizzontale.',
         video: null,
@@ -115,8 +115,8 @@ const createMouthTexture = () => {
 const CorridorRoom = () => {
     const { setCurrentRoom } = useScene();
     const [christianBodyTex, christianForearmTex] = useTexture([
-        '/christian-body-pink-v3.png',
-        '/christian-forearm-color-v2.png',
+        '/christian-body-pink-v3.webp',
+        '/christian-forearm-color-v2.webp',
     ]);
 
     // Tatuaggi per i quadri alle pareti (foto reali da Instagram, formato
@@ -129,15 +129,15 @@ const CorridorRoom = () => {
         LEFT_SKETCH_DETAILS[0].src,
         LEFT_SKETCH_DETAILS[1].src,
         LEFT_SKETCH_DETAILS[2].src,
-        '/portfolio/ig04-geisha.jpg',
-        '/portfolio/ig05-teschio.jpg',
+        '/portfolio/ig04-geisha.webp',
+        '/portfolio/ig05-teschio.webp',
         SAMURAI_SRC,
     ];
     const wallArt = useTexture(WALL_ART_SRCS);
     wallArt.forEach((t) => { if (t) t.colorSpace = THREE.SRGBColorSpace; });
 
     // Marchio Bolly Ink (timbro rosso, sfondo trasparente) a fianco dell'insegna
-    const logoTex = useTexture('/logo-bolly-ink.png');
+    const logoTex = useTexture('/logo-bolly-ink.webp');
     logoTex.colorSpace = THREE.SRGBColorSpace;
 
     // Tappeto in stile giapponese ai piedi di Christian

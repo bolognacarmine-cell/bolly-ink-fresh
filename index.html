@@ -2,20 +2,179 @@
 <html lang="it">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Bolly Ink — Tattoo Studio di Christian · Esperienza 3D</title>
+    <meta
+      name="description"
+      content="Bolly Ink è lo studio di tatuaggi di Christian: entra nel corridoio, visita lo Studio e la Galleria in 3D, scopri i lavori e prenota su WhatsApp."
+    />
+    <meta name="author" content="Christian — Bolly Ink" />
     <meta name="theme-color" content="#0b0a09" />
-    <meta name="description" content="Bolly Ink — Studio di tatuaggi di Christian. Entra nello studio e nella galleria in 3D, scopri i lavori e prenota su WhatsApp." />
-    <title>Bolly Ink — Tattoo Studio · Christian</title>
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://bollyink.netlify.app/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="preload" as="image" href="/brand-emblem.webp" type="image/webp" />
+
+    <!-- Open Graph (Facebook, Instagram, WhatsApp, LinkedIn...) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:site_name" content="Bolly Ink — Tattoo Studio di Christian" />
+    <meta property="og:title" content="Bolly Ink — Tattoo Studio di Christian · Esperienza 3D" />
+    <meta property="og:description" content="Entra nello studio e nella galleria in 3D: scopri i tatuaggi di Christian e prenota su WhatsApp." />
+    <meta property="og:url" content="https://bollyink.netlify.app/" />
+    <meta property="og:image" content="https://bollyink.netlify.app/og-image.jpg" />
+    <meta property="og:image:secure_url" content="https://bollyink.netlify.app/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Bolly Ink — Tattoo Studio di Christian: il corridoio 3D dello studio con Christian tra le porte di Studio e Galleria."
+    />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bolly Ink — Tattoo Studio di Christian · Esperienza 3D" />
+    <meta name="twitter:description" content="Entra nello studio e nella galleria in 3D: scopri i tatuaggi di Christian e prenota su WhatsApp." />
+    <meta name="twitter:image" content="https://bollyink.netlify.app/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Il corridoio 3D dello studio Bolly Ink con Christian." />
+
+    <!-- Dati strutturati schema.org: attività, sito e pagina -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": ["LocalBusiness", "TattooParlor"],
+            "@id": "https://bollyink.netlify.app/#studio",
+            "name": "Bolly Ink — Tattoo Studio di Christian",
+            "alternateName": "Bolly Ink Tattoo Studio",
+            "url": "https://bollyink.netlify.app/",
+            "description": "Studio di tatuaggi di Christian: blackwork, black & grey realistico, giapponese, cybersigilism, lettering e flash. Esperienza 3D immersiva con corridoio, studio e galleria.",
+            "image": "https://bollyink.netlify.app/og-image.jpg",
+            "logo": "https://bollyink.netlify.app/brand-emblem.webp",
+            "telephone": "+39 380 379 2891",
+            "priceRange": "€€",
+            "founder": { "@type": "Person", "name": "Christian" },
+            "areaServed": { "@type": "Country", "name": "Italia" },
+            "availableLanguage": ["it"],
+            "sameAs": [
+              "https://www.instagram.com/bolly_ink_/",
+              "https://www.tiktok.com/@__bolly_ink"
+            ],
+            "knowsAbout": [
+              "Tatuaggi blackwork",
+              "Tatuaggi realistici black & grey",
+              "Tatuaggio giapponese",
+              "Cybersigilism",
+              "Lettering",
+              "Flash tattoo"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://bollyink.netlify.app/#website",
+            "url": "https://bollyink.netlify.app/",
+            "name": "Bolly Ink — Tattoo Studio di Christian",
+            "inLanguage": "it-IT",
+            "publisher": { "@id": "https://bollyink.netlify.app/#studio" }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://bollyink.netlify.app/#webpage",
+            "url": "https://bollyink.netlify.app/",
+            "name": "Bolly Ink — Tattoo Studio di Christian · Esperienza 3D",
+            "isPartOf": { "@id": "https://bollyink.netlify.app/#website" },
+            "about": { "@id": "https://bollyink.netlify.app/#studio" },
+            "inLanguage": "it-IT",
+            "primaryImageOfPage": "https://bollyink.netlify.app/og-image.jpg"
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Splash statico: dipinge subito qualcosa mentre il bundle JS viene scaricato -->
+    <style>
+      html, body { margin: 0; background: #0b0a09; }
+      #bi-boot {
+        position: fixed; inset: 0; z-index: 30;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: radial-gradient(ellipse at 50% 42%, #14110d 0%, #0b0a09 70%);
+        color: #f2ead9;
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        opacity: 1; transition: opacity 0.45s ease;
+      }
+      #bi-boot.is-out { opacity: 0; pointer-events: none; }
+      #bi-boot img { width: 88px; height: 88px; object-fit: contain; animation: bi-boot-float 4.5s ease-in-out infinite; }
+      .bi-boot-brand { font-size: 16px; font-weight: 600; letter-spacing: 0.3em; padding-left: 0.3em; }
+      .bi-boot-bar { position: relative; width: min(260px, 64vw); height: 2px; border-radius: 999px; background: rgba(201, 163, 92, 0.16); overflow: hidden; }
+      .bi-boot-bar span {
+        position: absolute; top: 0; bottom: 0; left: 0; width: 42%; border-radius: 999px;
+        background: linear-gradient(90deg, rgba(201, 163, 92, 0), #c9a35c, rgba(201, 163, 92, 0));
+        animation: bi-boot-slide 1.6s ease-in-out infinite;
+      }
+      .bi-boot-msg { margin: 0; padding: 0 20px; text-align: center; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(242, 234, 217, 0.55); }
+      @keyframes bi-boot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+      @keyframes bi-boot-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+      @media (prefers-reduced-motion: reduce) { #bi-boot img, .bi-boot-bar span { animation: none; } }
+    </style>
   </head>
   <body>
+    <!-- Splash statico: React lo copre con il loader dell'app e poi lo rimuove -->
+    <div id="bi-boot" aria-hidden="true">
+      <img src="/brand-emblem.webp" alt="" width="88" height="88" />
+      <div class="bi-boot-brand">BOLLY INK</div>
+      <div class="bi-boot-bar"><span></span></div>
+      <p class="bi-boot-msg">Caricamento studio…</p>
+    </div>
+
     <div id="root"></div>
+
+    <!-- Senza JavaScript: contenuto testuale completo, leggibile e indicizzato -->
+    <noscript>
+      <div style="position: fixed; inset: 0; z-index: 100; overflow: auto; background: #0b0a09; color: #f2ead9; font-family: Georgia, 'Times New Roman', serif; line-height: 1.6;">
+        <div style="max-width: 680px; margin: 0 auto; padding: 48px 24px 64px;">
+          <p style="margin: 0 0 10px; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: 0.28em; color: #c9a35c; text-transform: uppercase;">Tattoo Studio · Christian</p>
+          <h1 style="margin: 0 0 18px; font-size: 42px; font-weight: 400; letter-spacing: 0.02em;">Bolly Ink</h1>
+          <p style="margin: 0 0 24px; font: 400 13px/1.6 system-ui, sans-serif; color: #c9a35c;">
+            Per esplorare lo studio in 3D serve JavaScript. Ecco chi siamo e come prenotare.
+          </p>
+          <p style="margin: 0 0 16px; font-size: 18px;">
+            Bolly Ink è lo studio di tatuaggi di Christian. Il sito è un'esperienza 3D immersiva: nel corridoio Christian accoglie i visitatori, dalla porta dello Studio (Sala 01) si entra nella postazione di lavoro e dalla porta della Galleria (Sala 02) si esplorano i tatuaggi realizzati, con video e dettagli ingrandibili.
+          </p>
+          <p style="margin: 0 0 16px; font-size: 18px;">
+            Stili e lavori: blackwork, black &amp; grey realistico, giapponese, cybersigilism, lettering e flash. Tra i tatuaggi in galleria: tigre di fuoco, fossa dei leoni, maschera oni, geisha, teschio, volto bendato, koi e onde, spada, corona, guerriero, tempio e arte x anima.
+          </p>
+          <h2 style="margin: 28px 0 12px; font: 600 13px/1.4 system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #c9a35c;">Prenota o chiedi informazioni</h2>
+          <p style="margin: 0 0 20px;">
+            <a href="https://wa.me/393803792891" style="display: inline-block; padding: 14px 24px; border-radius: 999px; background: #c9a35c; color: #0b0a09; font: 600 13px/1 system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;">Scrivici su WhatsApp · +39 380 379 2891</a>
+          </p>
+          <p style="margin: 0 0 24px; font: 400 14px/1.8 system-ui, sans-serif; color: #b8ad9a;">
+            Segui lo studio su <a href="https://www.instagram.com/bolly_ink_/" style="color: #e9dfcc;">Instagram @bolly_ink_</a> e <a href="https://www.tiktok.com/@__bolly_ink" style="color: #e9dfcc;">TikTok @__bolly_ink</a>.
+          </p>
+          <hr style="border: 0; border-top: 1px solid rgba(242, 234, 217, 0.15); margin: 28px 0 14px;" />
+          <p style="margin: 0; font: 400 12px/1.6 system-ui, sans-serif; color: #8f8576;">Bolly Ink — Tattoo Studio di Christian · bollyink.netlify.app</p>
+        </div>
+      </div>
+    </noscript>
+
+    <script>
+      // Se dopo 15 secondi lo splash è ancora visibile, avvisa (rete molto lenta o JS bloccato)
+      window.setTimeout(function () {
+        var boot = document.getElementById('bi-boot');
+        if (!boot || boot.classList.contains('is-out')) return;
+        var msg = boot.querySelector('.bi-boot-msg');
+        if (msg) msg.textContent = 'Rete lenta: caricamento in corso… se non parte, ricarica la pagina.';
+      }, 15000);
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
