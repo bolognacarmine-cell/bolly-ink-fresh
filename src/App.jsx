@@ -848,7 +848,7 @@ function LoadingOverlay({ loading, room }) {
       <div className="bi-loading-brand">BOLLY INK</div>
         <span style={{ width: `${pctInt}%` }} />
       </div>
-}
+)
 
 // True se il browser riesce a creare un contesto WebGL (2 o 1)
 function hasWebGL() {
