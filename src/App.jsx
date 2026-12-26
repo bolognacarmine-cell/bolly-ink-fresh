@@ -843,11 +843,9 @@ function LoadingOverlay({ loading, room }) {
   const pctInt = Math.round(pct);
   const label = ROOM_LABELS[room] || 'Studio';
   return (
-    <div className="bi-loading" role="status" aria-live="polite" aria-label={`Caricamento ${label}`}>
+    <div className="bi-loading" role="status" aria-live="polite" aria-label="Caricamento barra di caricamento">
       <img className="bi-loading-emblem" src="/brand-emblem.webp" alt="" width="88" height="88" aria-hidden="true" />
       <div className="bi-loading-brand">BOLLY INK</div>
-<<<<<<< HEAD
-      <div className="bi-loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pctInt} aria-label=`"Caricamento ${label}"`>
         <span style={{ width: `${pctInt}%` }} />
       </div>
 }
