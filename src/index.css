@@ -524,7 +524,64 @@ button:focus-visible {
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
 }
 
-/* --- Indicatore stanza --- */
+/* --- Contatti rapidi --- */
+.bi-contacts {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 234, 217, 0.10);
+  background: rgba(10, 9, 8, 0.38);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.bi-contact-link {
+  font-family: var(--bi-font-sans);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(242, 234, 217, 0.72);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.bi-contact-link:hover,
+.bi-contact-link:focus-visible {
+  color: #f2ead9;
+  border-bottom-color: rgba(201, 163, 92, 0.7);
+  outline: none;
+}
+
+.bi-contact-link:focus-visible {
+  box-shadow: 0 0 0 2px rgba(201, 163, 92, 0.35);
+  border-radius: 4px;
+}
+
+.bi-contact-sep {
+  color: rgba(242, 234, 217, 0.28);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+/* --- Adattamento ridotto --- */
+@media (prefers-reduced-motion: reduce) {
+  .bi-loading-emblem,
+  .bi-loading-bar::after {
+    animation: none !important;
+  }
+}
+
+ /* --- Indicatore stanza --- */
 .bi-room-tag {
   position: absolute;
   left: 30px;
@@ -818,6 +875,15 @@ button:focus-visible {
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
 }
 
+.bi-loading-sub {
+  margin: -6px 0 0;
+  font-family: var(--bi-font-sans);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 234, 217, 0.52);
+}
+
 .bi-loading-bar {
   position: relative;
   width: min(260px, 64vw);
@@ -930,7 +996,7 @@ button:focus-visible {
   }
 
   .bi-nav {
-    bottom: 62px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
     gap: 8px;
     width: 100%;
     padding: 0 12px;
@@ -944,6 +1010,16 @@ button:focus-visible {
     font-size: 0.52rem;
     letter-spacing: 0.1em;
     gap: 7px;
+  }
+
+  .bi-contacts {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    gap: 8px;
+    padding: 7px 12px;
+  }
+
+  .bi-contact-link {
+    font-size: 0.56rem;
   }
 
   .bi-hint {

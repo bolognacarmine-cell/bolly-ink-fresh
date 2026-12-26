@@ -510,6 +510,13 @@ function Overlay() {
               ? 'Tocca le porte per entrare · Tocca un quadro per ingrandirlo · Scorri col dito su/giù per zoom'
               : 'Clicca sulle porte per entrare · Clicca un quadro per i dettagli · Rotella per zoom'}
           </p>
+          <div className="bi-contacts" aria-label="Contatti">
+            <a className="bi-contact-link" href="https://wa.me/393803792891" target="_blank" rel="noopener noreferrer" aria-label="Scrivi su WhatsApp a +39 380 379 2891">WhatsApp</a>
+            <span className="bi-contact-sep" aria-hidden="true">·</span>
+            <a className="bi-contact-link" href="https://www.instagram.com/bolly_ink_/" target="_blank" rel="noopener noreferrer" aria-label="Apri Instagram @bolly_ink_">Instagram</a>
+            <span className="bi-contact-sep" aria-hidden="true">·</span>
+            <a className="bi-contact-link" href="https://www.tiktok.com/@__bolly_ink" target="_blank" rel="noopener noreferrer" aria-label="Apri TikTok @__bolly_ink">TikTok</a>
+          </div>
         </>
       )}
 
@@ -740,7 +747,8 @@ function LoadingOverlay() {
     <div className="bi-loading" role="status" aria-live="polite" aria-label="Caricamento dello studio">
       <img className="bi-loading-emblem" src="/brand-emblem.png" alt="" aria-hidden="true" />
       <div className="bi-loading-brand">BOLLY INK</div>
-      <div className="bi-loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
+      <p className="bi-loading-sub">Caricamento studio…</p>
+      <div className="bi-loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-label="Avanzamento caricamento">
         <span style={{ width: `${pct}%` }} />
       </div>
       <p className="bi-loading-pct">{pct}%</p>
